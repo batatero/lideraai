@@ -10,6 +10,7 @@ services:
       SUPABASE_SECRET_KEY: "${SUPABASE_SECRET_KEY:?Defina SUPABASE_SECRET_KEY}"
       APP_PASSWORD: "${APP_PASSWORD:?Defina APP_PASSWORD}"
       MCP_TOKEN: "${MCP_TOKEN:?Defina MCP_TOKEN}"
+      MCP_PUBLIC_DEMO: "${MCP_PUBLIC_DEMO:-false}"
       MCP_ORIGIN: "${MCP_ORIGIN:-}"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3187/healthz').then(r=>process.exit(r.ok?0:1))"]

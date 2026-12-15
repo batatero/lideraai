@@ -5,7 +5,7 @@ import { serveMcp } from './mcp.js'
 import { checkMcp } from './check-mcp.js'
 
 const hash = (s) => createHash('sha256').update(s).digest()
-export function createApp(store, password, token) {
+export function createApp(store, password, token, demo = process.env.MCP_PUBLIC_DEMO === 'true') {
   if (!(password?.length >= 16 && token?.length >= 32) || token === password)
     throw Error('Configure APP_PASSWORD e MCP_TOKEN distintos')
   const app = express()
@@ -25,7 +25,7 @@ export function createApp(store, password, token) {
     '/mcp',
     (req, res, next) => {
       if (req.headers.origin && req.headers.origin !== process.env.MCP_ORIGIN) return res.sendStatus(403)
-      if (!timingSafeEqual(hash(req.headers.authorization || ''), hash('Bearer ' + token)))
+      if (!demo && !timingSafeEqual(hash(req.headers.authorization || ''), hash('Bearer ' + token)))
         return res.set('WWW-Authenticate', 'Bearer').sendStatus(401)
       if (req.method !== 'POST') return res.set('Allow', 'POST').sendStatus(405)
       next()
@@ -43,12 +43,12 @@ export function createApp(store, password, token) {
       return res.set('WWW-Authenticate', 'Basic realm="LiderIA"').sendStatus(401)
     next()
   })
-  app.get('/api/state', async (_, res) => res.json(await store.read()))
+  app.get('/api/state', async (_, res) => res.json({ ...(await store.read()), publicMcp: demo }))
   app.post('/api/mcp/check', async (req, res) => {
     if (!req.is('application/json')) return res.sendStatus(400)
     // O destino do token é sempre este processo, independente do Host ou do corpo.
     const url = new URL('http://127.0.0.1:' + req.socket.localPort + '/mcp')
-    res.json(await checkMcp(url, token))
+    res.json(await checkMcp(url, token, demo))
   })
   app.put('/api/state', express.json({ limit: '4mb' }), async (req, res) => {
     if (!req.is('application/json') || !Number.isSafeInteger(req.body?.revision)) return res.sendStatus(400)

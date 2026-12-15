@@ -14,7 +14,15 @@ async function start() {
   try {
     const r = await fetch('/api/state')
     if (!r.ok) throw Error()
-    ;({ state, revision } = await r.json())
+    const payload = await r.json()
+    ;({ state, revision } = payload)
+    if (payload.publicMcp) {
+      byId('publicGuide').hidden = false
+      byId('privateGuide').hidden = true
+      if (location.protocol === 'https:')
+        byId('mcpNetwork').textContent =
+          'O cliente precisa alcançar este domínio pela internet. Confira se a lista de IPs do Traefik permite a conexão.'
+    }
     switchTab(location.hash === '#mcp' ? 'mcp' : 'overview')
     byId('loading').hidden = true
     document.body.inert = false

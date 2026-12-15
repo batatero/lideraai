@@ -13,7 +13,7 @@ test('API, MCP e revisão humana', async (t) => {
   const password = crypto.randomUUID(),
     token = crypto.randomUUID()
   const store = await openStore(true, seed())
-  const srv = createApp(store, password, token).listen(0, '127.0.0.1')
+  const srv = createApp(store, password, token, false).listen(0, '127.0.0.1')
   await once(srv, 'listening')
   t.after(() => srv.close())
   const url = 'http://127.0.0.1:' + srv.address().port
@@ -117,7 +117,7 @@ test('API, MCP e revisão humana', async (t) => {
   assert.match(await p.innerText('#history'), /Validado/)
   assert.equal(await p.locator('#resetDemoBtn').count(), 0)
   const empty = await openStore(true)
-  const fresh = createApp(empty, password, token).listen(0, '127.0.0.1')
+  const fresh = createApp(empty, password, token, false).listen(0, '127.0.0.1')
   await once(fresh, 'listening')
   t.after(() => fresh.close())
   await p.goto('http://127.0.0.1:' + fresh.address().port)
@@ -155,4 +155,35 @@ test('Preserva os dados na conversão relacional, incluindo históricos', () => 
   assert.equal(d.pessoas.length, 3)
   assert.equal(d.vinculos.length, 4)
   assert.deepEqual(stateFrom(d), s)
+})
+
+test('MCP público opcional mantém painel e API protegidos', async (t) => {
+  const password = crypto.randomUUID()
+  const store = await openStore(true, seed())
+  const srv = createApp(store, password, crypto.randomUUID(), true).listen(0, '127.0.0.1')
+  await once(srv, 'listening')
+  t.after(() => srv.close())
+  const url = 'http://127.0.0.1:' + srv.address().port
+  for (const path of ['/', '/api/state']) assert.equal((await fetch(url + path)).status, 401)
+  const client = new Client({ name: 'public-test', version: '1' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(url + '/mcp')))
+  t.after(() => client.close())
+  assert.equal((await client.listTools()).tools.length, 4)
+  await client.callTool({
+    name: 'sugerir_tarefa',
+    arguments: { initiativeId: 'init-1', owner: 'Ana Silva', title: 'Sugestão pública' },
+  })
+  assert.equal((await store.read()).state.tasks[0].status, 'Sugerida')
+  const { checkMcp } = await import('./check-mcp.js')
+  assert.equal((await checkMcp(new URL(url + '/mcp'), null, true)).count, 2)
+  if (process.env.BROWSER_TEST) {
+    const browser = await chromium.launch({ channel: 'chrome' })
+    t.after(() => browser.close())
+    const p = await browser.newPage({ httpCredentials: { username: 'lider', password } })
+    await p.goto(url + '/#mcp')
+    await p.waitForSelector('#publicGuide', { timeout: 5000 })
+    assert.equal(await p.isVisible('#privateGuide'), false)
+    await p.click('#checkMcp')
+    await p.getByText(/Servidor sem autenticação.*Iniciativas: 2/).waitFor({ timeout: 5000 })
+  }
 })

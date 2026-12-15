@@ -2,17 +2,19 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import assert from 'node:assert/strict'
 
-export async function checkMcp(url, token) {
-  if (!token) throw Error('MCP_TOKEN ausente')
+export async function checkMcp(url, token, demo = false) {
+  if (!demo && !token) throw Error('MCP_TOKEN ausente')
   if (url.protocol !== 'https:' && url.hostname !== '127.0.0.1') throw Error('Use HTTPS fora do loopback')
   const signal = AbortSignal.timeout(15000)
-  const r = await fetch(url, { method: 'POST', redirect: 'error', signal })
-  assert.equal(r.status, 401, 'Sem token o endpoint deve responder 401')
+  if (!demo) {
+    const r = await fetch(url, { method: 'POST', redirect: 'error', signal })
+    assert.equal(r.status, 401, 'Sem token o endpoint deve responder 401')
+  }
   const client = new Client({ name: 'verificar-lideria', version: '1.0' })
   try {
     await client.connect(
       new StreamableHTTPClientTransport(url, {
-        requestInit: { headers: { Authorization: 'Bearer ' + token }, redirect: 'error' },
+        requestInit: { headers: demo ? {} : { Authorization: 'Bearer ' + token }, redirect: 'error' },
       }),
       { signal },
     )
@@ -31,7 +33,8 @@ export async function checkMcp(url, token) {
 
 if (import.meta.main) {
   const url = new URL(process.argv[2] || 'http://127.0.0.1:3187/mcp')
-  const result = await checkMcp(url, process.env.MCP_TOKEN)
-  console.log('MCP autenticado •', result.tools.join(', '))
+  const demo = process.env.MCP_PUBLIC_DEMO === 'true'
+  const result = await checkMcp(url, process.env.MCP_TOKEN, demo)
+  console.log(demo ? 'MCP público •' : 'MCP autenticado •', result.tools.join(', '))
   console.log('Iniciativas:', result.count)
 }

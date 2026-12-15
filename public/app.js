@@ -892,7 +892,12 @@ byId('checkMcp').onclick = async () => {
     const { tools, count } = await response.json()
     result.className = 'text-sm font-medium text-emerald-700'
     result.textContent =
-      'Servidor autenticado. Ferramentas: ' + tools.length + ' · Iniciativas: ' + count + '.'
+      (byId('publicGuide').hidden ? 'Servidor autenticado. ' : 'Servidor sem autenticação. ') +
+      'Ferramentas: ' +
+      tools.length +
+      ' · Iniciativas: ' +
+      count +
+      '.'
   } catch {
     result.className = 'text-sm font-medium text-rose-700'
     result.textContent =

@@ -534,6 +534,11 @@
             </div>
             <div class="bg-white rounded-2xl border shadow-sm p-5 sm:p-6 space-y-4">
               <h3 class="font-bold">2. Configure o cliente de IA</h3>
+              <div id="publicGuide" hidden class="space-y-3 text-sm leading-relaxed">
+                <p class="bg-amber-50 rounded-xl p-3 text-amber-900">Modo de teste sem autenticação. Quem alcançar o endereço pode consultar dados e sugerir tarefas. Use somente dados fictícios.</p>
+                <p>No ChatGPT, abra Plugins → + → Adicionar servidor MCP personalizado. Informe o nome LíderIA, cole a URL acima e escolha <b>Sem autenticação</b>. Revise o aviso e clique em Criar como plugin.</p>
+              </div>
+              <div id="privateGuide" class="space-y-4">
               <p class="text-sm text-slate-600 leading-relaxed">Localize <code>MCP_TOKEN</code> no arquivo <code>.env</code> do servidor ou nas variáveis da stack no Portainer. Use apenas esse token no cliente de confiança. Ele dá acesso a todas as iniciativas.</p>
               <div class="bg-slate-900 text-slate-100 p-4 rounded-xl space-y-3">
                 <div class="flex items-center justify-between gap-2">
@@ -552,6 +557,7 @@
                   <li>Salve, conecte e atualize a lista de ferramentas. Nunca cole o token no chat.</li>
                 </ol>
               </details>
+              </div>
             </div>
             <div class="bg-white rounded-2xl border shadow-sm p-5 sm:p-6 space-y-3">
               <h3 class="font-bold">3. Confirme pelo assistente</h3>
@@ -562,7 +568,7 @@
           <div class="min-w-0 space-y-5">
             <div class="bg-white rounded-2xl border shadow-sm p-5 space-y-3">
               <h3 class="font-bold"><i class="fa-solid fa-stethoscope text-indigo-600 mr-2"></i>Diagnóstico interno</h3>
-              <p class="text-sm leading-relaxed text-slate-600">Verifique a autenticação, as ferramentas e a leitura do banco. A conexão externa e a VPN precisam ser confirmadas pelo cliente.</p>
+              <p class="text-sm leading-relaxed text-slate-600">Verifique as ferramentas e a leitura do banco. Confirme o acesso externo pelo cliente.</p>
               <button id="checkMcp" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold w-full py-2.5 text-sm disabled:opacity-60">Testar servidor MCP</button>
               <p id="mcpResult" role="status" class="text-sm font-medium"></p>
             </div>

@@ -12,6 +12,7 @@ services:
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?Configure SUPABASE_SECRET_KEY}
       APP_PASSWORD: ${APP_PASSWORD:?Configure APP_PASSWORD}
       MCP_TOKEN: ${MCP_TOKEN:?Configure MCP_TOKEN}
+      MCP_PUBLIC_DEMO: ${MCP_PUBLIC_DEMO:-false}
       MCP_ORIGIN: ${MCP_ORIGIN:-}
     ports:
       - "${BIND_IP:-127.0.0.1}:${PORT:-3187}:3187"
