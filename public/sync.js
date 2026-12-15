@@ -1,0 +1,141 @@
+const byId = (id) => document.getElementById(id)
+function escapeText(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;')
+}
+let state,
+  revision,
+  saving = false
+async function start() {
+  try {
+    const r = await fetch('/api/state')
+    if (!r.ok) throw Error()
+    ;({ state, revision } = await r.json())
+    switchTab('overview')
+    document.body.inert = false
+    byId('sync').textContent = 'Sincronizado • Demo'
+  } catch {
+    byId('sync').textContent = 'Erro ao abrir. Recarregue a página.'
+  }
+}
+async function saveState(reset = false) {
+  saving = true
+  document.body.inert = true
+  byId('sync').textContent = 'Salvando…'
+  try {
+    const r = await fetch('/api/state', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ state, revision, reset }),
+    })
+    if (!r.ok) throw Error(r.status === 409 ? 'Outra sessão alterou os dados.' : 'Falha ao salvar.')
+    revision = (await r.json()).revision
+    if (reset) return location.reload()
+    byId('sync').textContent = 'Sincronizado • Demo'
+  } catch (e) {
+    alert(e.message + ' Esta edição não foi confirmada. A página vai recarregar.')
+    location.reload()
+  } finally {
+    saving = false
+    document.body.inert = false
+  }
+}
+window.addEventListener('beforeunload', (e) => {
+  if (saving) e.preventDefault()
+})
+byId('upload').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  if (file.size > 250000) return showToast('Limite de 250 KB por arquivo', 'warning')
+  byId('meetingTranscriptInput').value = await file.text()
+}
+function reviewMeeting(id) {
+  const meeting = state.meetings.find((m) => m.id === id)
+  renderLatestAnalysis(meeting, 0)
+  byId('latestAnalysisContainer').scrollIntoView({ behavior: 'smooth' })
+}
+function editTask(id) {
+  const t = state.tasks.find((t) => t.id === id)
+  const title = prompt('Compromisso', t.title)?.trim()
+  if (!title) return
+  const due = prompt('Prazo', t.due)
+  if (due === null) return
+  Object.assign(t, { title, due })
+  saveState()
+  renderTasks()
+}
+function showHistory() {
+  const memberId = byId('feedbackMemberSelect').value
+  const entries = state.feedback.filter((f) => f.memberId === memberId)
+  byId('history').textContent = entries.map((f) => f.date + ' • Validado\n' + f.report).join('\n\n')
+  byId('feedbackResultContainer').classList.add('hidden')
+}
+byId('feedbackMemberSelect').onchange = showHistory
+function recordFeedback() {
+  if (![...document.querySelectorAll('.fb-check')].every((c) => c.checked)) return
+  state.feedback.unshift({
+    memberId: byId('feedbackMemberSelect').value,
+    initiativeId: state.activeInitiativeId,
+    date: new Date().toLocaleDateString('pt-BR'),
+    report: ['feedbackSourcesGrid', 'fbStrengths', 'fbAttention', 'fbScript', 'fbPdi']
+      .map((id) => byId(id).innerText)
+      .join('\n'),
+  })
+  saveState()
+  showHistory()
+}
+function renderSummary() {
+  const mtg = state.meetings.find((m) => m.initiativeId === state.activeInitiativeId)
+  const late = state.tasks.filter(
+    (t) => t.initiativeId === state.activeInitiativeId && t.status === 'Atrasada',
+  )
+  byId('overviewSummary').textContent =
+    late.length +
+    ' tarefa(s) em atraso • ' +
+    (mtg
+      ? 'Última importação — ' +
+        mtg.title +
+        '\n' +
+        mtg.participants.map((p) => p.name + ' — ' + p.summary).join('\n')
+      : 'Sem reuniões')
+  byId('latestAnalysisContainer').classList.add('hidden')
+  showHistory()
+}
+
+async function refreshTasks() {
+  if (
+    !state ||
+    saving ||
+    document.hidden ||
+    currentTab !== 'tasks' ||
+    !byId('taskModal').classList.contains('hidden')
+  )
+    return
+  const previous = revision
+  try {
+    const r = await fetch('/api/state')
+    if (!r.ok) throw Error()
+    const latest = await r.json()
+    if (
+      saving ||
+      previous !== revision ||
+      latest.revision === revision ||
+      currentTab !== 'tasks' ||
+      !byId('taskModal').classList.contains('hidden')
+    )
+      return
+    const selected = state.activeInitiativeId
+    state = latest.state
+    revision = latest.revision
+    if (state.initiatives.some((i) => i.id === selected)) state.activeInitiativeId = selected
+    renderAll()
+    showToast('Quadro atualizado', 'info')
+  } catch {
+    byId('sync').textContent = 'Sem conexão. Recarregue a página.'
+  }
+}
+setInterval(refreshTasks, 6000)

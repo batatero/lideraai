@@ -1,0 +1,79 @@
+name: LíderIA · Docker GHCR
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lideria-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build && test -s public/style.css
+      - run: npm test
+        env:
+          BROWSER_TEST: '1'
+
+  image:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/batatero/lideraai:sha-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build Linux amd64
+        run: |
+          docker build --platform linux/amd64 -t "$IMAGE" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Verificar imagem sem credenciais reais
+        run: |
+          docker run --rm --network none --read-only "$IMAGE" node --input-type=module -e '
+            import {createApp} from "./server.js"
+            import {openStore} from "./store.js"
+            import {existsSync} from "node:fs"
+            import assert from "node:assert/strict"
+            import {once} from "node:events"
+            for (const path of [".env","dadosProduto",".git"]) assert(!existsSync(path))
+            const password=crypto.randomUUID()
+            const app=createApp(await openStore(true),password,crypto.randomUUID())
+            const server=app.listen(3187,"127.0.0.1")
+            await once(server,"listening")
+            const headers={authorization:"Basic "+Buffer.from("lider:"+password).toString("base64")}
+            for(const path of ["/healthz","/","/style.css","/api/state"]){
+              const res=await fetch("http://127.0.0.1:3187"+path,{headers})
+              assert.equal(res.status,200)
+              assert((await res.text()).length>0)
+            }
+            server.close()
+          '
+      - uses: docker/login-action@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publicar no GHCR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          docker push "$IMAGE"
+          echo "Imagem publicada: `$IMAGE`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Portainer: `IMAGE_TAG=sha-$GITHUB_SHA`" >> "$GITHUB_STEP_SUMMARY"
+          docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE" >> "$GITHUB_STEP_SUMMARY"

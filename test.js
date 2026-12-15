@@ -1,0 +1,88 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { createApp } from './server.js'
+import { openStore } from './store.js'
+import { once } from 'node:events'
+
+test('API, MCP e revisão humana', async (t) => {
+  const password = crypto.randomUUID(),
+    token = crypto.randomUUID()
+  const store = await openStore(true)
+  const srv = createApp(store, password, token).listen(0, '127.0.0.1')
+  await once(srv, 'listening')
+  t.after(() => srv.close())
+  const url = 'http://127.0.0.1:' + srv.address().port
+  assert.equal((await fetch(url + '/api/state')).status, 401)
+  assert.equal((await fetch(url + '/mcp')).status, 401)
+  const headers = { authorization: 'Bearer ' + token }
+  assert.equal(
+    (await fetch(url + '/mcp', { headers: { ...headers, origin: 'https://example.org' } })).status,
+    403,
+  )
+  const client = new Client({ name: 'teste', version: '1' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(url + '/mcp'), { requestInit: { headers } }))
+  t.after(() => client.close())
+  assert.equal((await client.listTools()).tools.length, 4)
+  const call = (name, args) => client.callTool({ name, arguments: args })
+  const initiativeId = 'init-1'
+  for (const name of ['listar_iniciativas', 'painel', 'reunioes']) {
+    const result = await call(name, name === 'listar_iniciativas' ? {} : { initiativeId })
+    assert.ok(!result.isError)
+    assert.ok(JSON.parse(result.content[0].text))
+  }
+  await call('sugerir_tarefa', { initiativeId, title: 'Proposta <b>especial</b>', owner: 'Ana Silva' })
+  assert.equal(store.read().state.tasks[0].status, 'Sugerida')
+  await assert.rejects(
+    store.update((s) => s, 1),
+    { status: 409 },
+  )
+  if (!process.env.BROWSER_TEST) return
+  const browser = await chromium.launch({ channel: 'chrome' })
+  t.after(() => browser.close())
+  const p = await browser.newPage({ httpCredentials: { username: 'lider', password } })
+  p.setDefaultTimeout(5000)
+  const errors = []
+  p.on('pageerror', (e) => {
+    errors.push(e.message)
+    console.error(e.message)
+  })
+  p.on('dialog', (d) => {
+    errors.push(d.message())
+    d.dismiss()
+  })
+  p.on('response', (r) => {
+    if (r.status() >= 400 && r.status() !== 401 && !r.url().endsWith('favicon.ico'))
+      errors.push(r.status() + ' ' + r.url())
+  })
+  await p.goto(url)
+  const tab = (name) => p.click('[data-tab="' + name + '"]')
+  const saved = () => p.waitForSelector('body:not([inert])')
+  await saved()
+  await tab('tasks')
+  assert.ok((await p.innerText('#tasksTableBody')).includes('<b>especial</b>'))
+  await p.getByText('Aprovar', { exact: true }).first().click()
+  await saved()
+  assert.equal(store.read().state.tasks[0].status, 'Em andamento')
+  await tab('meetings')
+  await p.click('#loadSampleTranscriptBtn')
+  await p.click('#analyzeMeetingBtn')
+  await saved()
+  assert.equal(store.read().state.meetings.length, 2)
+  await tab('team')
+  await p.locator('[id^=p-role-]').first().fill('Analista')
+  await p.getByText('Aprovar no Time', { exact: true }).first().click()
+  await saved()
+  await tab('feedback')
+  await p.click('#generateFeedbackBtn')
+  for (const item of await p.locator('.fb-check').all()) await item.check()
+  await p.click('#record')
+  await saved()
+  await p.reload()
+  await saved()
+  await tab('feedback')
+  assert.match(await p.innerText('#history'), /Validado/)
+  assert.deepEqual(errors, [])
+})

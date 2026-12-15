@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LíderIA — Copiloto de Liderança e Gestão de Reuniões</title>
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/icons/css/all.min.css">
+<link rel="stylesheet" href="/inter/latin-400.css">
+<link rel="stylesheet" href="/inter/latin-500.css">
+<link rel="stylesheet" href="/inter/latin-600.css">
+<link rel="stylesheet" href="/inter/latin-700.css">
+<link rel="stylesheet" href="/inter/latin-800.css">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    /* Scrollbar sutil */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+</head>
+<body inert class="bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
+
+  <!-- Container Principal -->
+  <div class="min-h-screen flex flex-col md:flex-row">
+
+    <!-- Header Mobile -->
+    <header class="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center">
+          <i class="fa-solid fa-compass text-sm"></i>
+        </div>
+        <div>
+          <span class="font-bold text-base tracking-tight">LíderIA</span>
+          <span class="block text-[10px] text-slate-400 leading-none">Copiloto Executivo</span>
+        </div>
+      </div>
+      <button id="mobileMenuBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    </header>
+
+    <!-- Overlay Mobile -->
+    <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden"></div>
+
+    <!-- Menu Lateral Esquerdo (Sidebar) -->
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-72 bg-slate-900 text-slate-300 flex flex-col justify-between z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+      <div>
+        <!-- Logo -->
+        <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-700 flex items-center justify-center text-white shadow-lg shadow-indigo-900/40">
+              <i class="fa-solid fa-brain text-lg"></i>
+            </div>
+            <div>
+              <h1 class="font-bold text-white text-lg tracking-tight leading-none">Líder<span class="text-indigo-400">IA</span></h1>
+              <p class="text-[11px] text-slate-400 mt-1">Copiloto de Liderança</p>
+            </div>
+          </div>
+          <button id="closeSidebarBtn" class="md:hidden text-slate-400 hover:text-white p-1">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+
+        <!-- Seletor Rápido de Iniciativa -->
+        <div class="px-4 py-4 border-b border-slate-800">
+          <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5 px-1">Iniciativa Ativa</label>
+          <select id="initiativeSwitcher" class="w-full bg-slate-800 border border-slate-700 text-white text-sm rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </select>
+        </div>
+
+        <!-- Navegação -->
+        <nav class="p-3 space-y-1">
+          <button data-tab="overview" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+            <i class="fa-solid fa-chart-pie w-5 text-center"></i>
+            <span>Visão Geral</span>
+          </button>
+          <button data-tab="team" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+            <span class="flex items-center gap-3">
+              <i class="fa-solid fa-users w-5 text-center"></i>
+              <span>Quadro do Time</span>
+            </span>
+            <span id="navPendingBadge" class="hidden bg-amber-500 text-slate-900 text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button data-tab="meetings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+            <i class="fa-solid fa-video w-5 text-center"></i>
+            <span>Analisar Reunião</span>
+          </button>
+          <button data-tab="tasks" class="nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+            <span class="flex items-center gap-3">
+              <i class="fa-solid fa-list-check w-5 text-center"></i>
+              <span>Tarefas & Ações</span>
+            </span>
+            <span id="navSuggestedTasksBadge" class="hidden bg-indigo-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">0</span>
+          </button>
+          <button data-tab="feedback" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+            <i class="fa-solid fa-comments w-5 text-center"></i>
+            <span>Feedback & PDI</span>
+          </button>
+          <div class="pt-3 mt-3 border-t border-slate-800">
+            <button data-tab="lgpd" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+              <i class="fa-solid fa-shield-halved w-5 text-center"></i>
+              <span>Governança & LGPD</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Rodapé Sidebar -->
+      <div class="p-4 border-t border-slate-800 bg-slate-950/40">
+        <div class="flex items-center gap-2 text-xs text-emerald-400 mb-3">
+          <i class="fa-solid fa-lock"></i>
+          <span>Demo • Revisão humana</span>
+        </div>
+        <p id="sync" class="text-xs text-indigo-200 mb-2">Conectando…</p><button id="resetDemoBtn" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium transition-colors flex items-center justify-center gap-2">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Restaurar Dados Demo</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+      <!-- Toast Container -->
+      <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+      <!-- ========================================================= -->
+      <!-- ABA 1: VISÃO GERAL (INICIATIVA)                           -->
+      <!-- ========================================================= -->
+      <section id="tab-overview" class="tab-content fade-in space-y-6">
+        <!-- Cabeçalho -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-700 mb-2" id="ovTypeBadge">Ciclo / Meta</span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight" id="ovTitle">Meta de Vendas Q4 / Dezembro</h2>
+            <p class="text-sm text-slate-500 mt-1" id="ovPeriod"><i class="fa-regular fa-calendar mr-1.5"></i>01/12/2026 — 31/12/2026</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="editInitiativeBtn" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+              <i class="fa-solid fa-pen"></i> Editar
+            </button>
+            <button id="newInitiativeBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+              <i class="fa-solid fa-plus"></i> Nova Iniciativa
+            </button>
+          </div>
+        </div>
+
+        <!-- Cards Resumo -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Progresso das Tarefas</span>
+              <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-check-double"></i></span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900" id="statTaskProgress">0%</p>
+            <p class="text-xs text-slate-500 mt-1" id="statTaskSubtitle">0 de 0 concluídas</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reuniões Analisadas</span>
+              <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-video"></i></span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900" id="statMeetingsCount">0</p>
+            <p class="text-xs text-slate-500 mt-1">Google Meet integrados</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Membros Ativos</span>
+              <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900" id="statActiveMembers">0</p>
+            <p class="text-xs text-slate-500 mt-1">Com papel definido</p>
+          </div>
+
+          <div id="pendingAlertCard" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm cursor-pointer hover:border-amber-400 transition-colors" onclick="switchTab('team')">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Novos Pendentes</span>
+              <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-user-clock"></i></span>
+            </div>
+            <p class="text-3xl font-bold text-slate-900" id="statPendingMembers">0</p>
+            <p class="text-xs text-amber-600 font-medium mt-1" id="statPendingHint">Aguardando aprovação</p>
+          </div>
+        </div>
+
+        <!-- Descrição & Objetivo + KPIs -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-5">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-align-left text-indigo-600"></i> Descrição Geral
+              </h3>
+              <p class="text-sm text-slate-600 leading-relaxed" id="ovDescription"></p>
+            </div>
+            <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100">
+              <h4 class="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <i class="fa-solid fa-bullseye"></i> Objetivo Principal
+              </h4>
+              <p class="text-sm font-medium text-indigo-950" id="ovObjective"></p>
+            </div>
+            <!-- Atalhos Rápidos -->
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button onclick="switchTab('meetings')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors flex items-center gap-2">
+                <i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> Analisar Nova Reunião
+              </button>
+              <button onclick="switchTab('feedback')" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold transition-colors flex items-center gap-2">
+                <i class="fa-solid fa-comments"></i> Preparar Feedback / PDI
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs Editáveis -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-chart-line text-emerald-600"></i> Resultados / KPIs
+              </h3>
+              <button id="addKpiBtn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800">+ Adicionar</button>
+            </div>
+            <div id="kpiList" class="space-y-4 flex-1"></div>
+          </div>
+        </div>
+<div id="overviewSummary" class="bg-white rounded-2xl border p-5 text-sm whitespace-pre-line leading-7"></div>      </section>
+
+      <!-- ========================================================= -->
+      <!-- ABA 2: QUADRO DO TIME & NOVOS INTEGRANTES                 -->
+      <!-- ========================================================= -->
+      <section id="tab-team" class="tab-content hidden fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Quadro do Time & Papéis</h2>
+            <p class="text-sm text-slate-500 mt-1">Gerencie os papéis esperados na iniciativa ativa e aprove novos participantes detectados nas reuniões.</p>
+          </div>
+          <button id="openNewMemberModalBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2 self-start sm:self-auto">
+            <i class="fa-solid fa-user-plus"></i> Novo Membro
+          </button>
+        </div>
+
+        <!-- Fila de Novos Integrantes (Pendentes) -->
+        <div id="pendingMembersSection" class="bg-amber-50 border border-amber-200 rounded-2xl p-5 hidden">
+          <div class="flex items-center gap-2.5 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-900 flex items-center justify-center font-bold">
+              <i class="fa-solid fa-user-clock"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-amber-950 text-base">Novos Integrantes (Pendentes)</h3>
+              <p class="text-xs text-amber-800">Nomes detectados na transcrição que ainda não faziam parte do quadro. Defina o papel para aprovar no time.</p>
+            </div>
+          </div>
+          <div id="pendingMembersList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Membros Ativos -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="activeMembersGrid"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ABA 3: ANALISAR REUNIÃO (GOOGLE MEET)                     -->
+      <!-- ========================================================= -->
+      <section id="tab-meetings" class="tab-content hidden fade-in space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Analisar Reunião (Google Meet)</h2>
+          <p class="text-sm text-slate-500 mt-1">Cole a transcrição no formato <code class="bg-slate-200 px-1.5 py-0.5 rounded text-xs">Nome: fala...</code> para extrair falas, compromissos, bloqueios e novos participantes.</p>
+        </div>
+
+        <!-- Formulário de Análise -->
+        <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Título da Reunião</label>
+              <input id="meetingTitleInput" type="text" placeholder="Ex.: Daily Comercial — Reta Final Dezembro" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
+              <input id="meetingDateInput" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label class="block text-xs font-semibold text-slate-700">Transcrição do Google Meet</label>
+              <button id="loadSampleTranscriptBtn" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1.5">
+                <i class="fa-solid fa-file-lines"></i> Carregar Transcrição de Exemplo
+              </button>
+            </div>
+            <input id="upload" type="file" accept=".txt" class="text-xs mb-3 w-full"><textarea maxlength="250000" id="meetingTranscriptInput" rows="8" placeholder="Ex.:&#10;Ana Silva: Pessoal, fechei 2 propostas hoje mas estou travada na aprovação de desconto.&#10;Bruno Costa: Vou revisar os leads pendentes até amanhã às 14h." class="w-full p-4 rounded-xl border border-slate-300 text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50/50"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+              <i class="fa-solid fa-shield-halved"></i> Demo com regras locais • Use dados fictícios
+            </span>
+            <button id="analyzeMeetingBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Analisar reunião
+            </button>
+          </div>
+        </div>
+
+        <!-- Resultado da Última Análise -->
+        <div id="latestAnalysisContainer" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-sparkles text-indigo-600"></i> Resultado da Análise
+            </h3>
+            <span id="analysisNewPeopleAlert" class="hidden text-xs font-semibold bg-amber-100 text-amber-800 px-3 py-1 rounded-full"></span>
+          </div>
+          <div id="analysisParticipantsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Histórico de Reuniões -->
+        <div class="space-y-3 pt-4">
+          <h3 class="text-lg font-bold text-slate-900">Histórico de Reuniões Analisadas</h3>
+          <div id="meetingsHistoryList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ABA 4: TAREFAS & COMPROMISSOS                             -->
+      <!-- ========================================================= -->
+      <section id="tab-tasks" class="tab-content hidden fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Tarefas & Compromissos</h2>
+            <p class="text-sm text-slate-500 mt-1">Aprove sugestões extraídas das falas nas reuniões e acompanhe a execução da equipe.</p>
+          </div>
+          <button id="openNewTaskModalBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center gap-2 self-start sm:self-auto">
+            <i class="fa-solid fa-plus"></i> Nova Tarefa
+          </button>
+        </div>
+
+        <!-- Filtros -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-wrap gap-3 items-center justify-between">
+          <div class="flex flex-wrap gap-2" id="taskStatusFilters">
+            <button data-status="all" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Todas</button>
+            <button data-status="Sugerida" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Sugeridas</button>
+            <button data-status="Em andamento" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Em andamento</button>
+            <button data-status="Concluída" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Concluídas</button>
+            <button data-status="Atrasada" class="filter-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Atrasadas</button>
+          </div>
+          <select id="taskOwnerFilter" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="all">Todos os responsáveis</option>
+          </select>
+        </div>
+
+        <!-- Tabela Responsiva de Tarefas -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-semibold">
+                <tr>
+                  <th class="py-3.5 px-5">Tarefa / Compromisso</th>
+                  <th class="py-3.5 px-4">Responsável</th>
+                  <th class="py-3.5 px-4">Origem</th>
+                  <th class="py-3.5 px-4">Prazo</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-5 text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tasksTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ABA 5: FEEDBACK & DESENVOLVIMENTO (PDI)                   -->
+      <!-- ========================================================= -->
+      <section id="tab-feedback" class="tab-content hidden fade-in space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Feedback & Desenvolvimento (PDI)</h2>
+          <p class="text-sm text-slate-500 mt-1">Cruze o papel esperado, os sinais das reuniões e a entrega de tarefas para preparar conversas construtivas.</p>
+        </div>
+
+        <!-- Seletor de Membro -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-end gap-4">
+          <div class="flex-1">
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Selecione um membro do time</label>
+            <select id="feedbackMemberSelect" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <button id="generateFeedbackBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 shrink-0">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Preparar Roteiro de Feedback
+          </button>
+        </div>
+
+        <!-- Resultado do Feedback -->
+        <div id="history" class="whitespace-pre-line text-sm"></div><div id="feedbackResultContainer" class="hidden space-y-5">
+          <!-- As 3 Fontes Cruzadas -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="feedbackSourcesGrid"></div>
+
+          <!-- Pontos Fortes e Atenção -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm">
+              <h3 class="text-sm font-bold text-emerald-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-circle-check text-emerald-600"></i> Pontos Fortes
+              </h3>
+              <ul id="fbStrengths" class="space-y-2 text-sm text-slate-700"></ul>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm">
+              <h3 class="text-sm font-bold text-amber-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Pontos de Atenção
+              </h3>
+              <ul id="fbAttention" class="space-y-2 text-sm text-slate-700"></ul>
+            </div>
+          </div>
+
+          <!-- Roteiro Sugerido + PDI -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-slate-900 text-slate-100 rounded-2xl p-6 shadow-sm">
+              <h3 class="text-sm font-bold text-indigo-300 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-comment-dots"></i> Roteiro Sugerido para a Conversa
+              </h3>
+              <div id="fbScript" class="space-y-3 text-sm leading-relaxed text-slate-200"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-seedling text-emerald-600"></i> Ações de Desenvolvimento (PDI)
+              </h3>
+              <ul id="fbPdi" class="space-y-2.5 text-sm text-slate-700"></ul>
+            </div>
+          </div>
+
+          <!-- Checklist Obrigatório de Validação Humana (LGPD / Art. 20) -->
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-indigo-950 uppercase tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-user-shield text-indigo-600"></i> Checklist de validação do líder
+              </h3>
+              <button id="record" disabled onclick="recordFeedback()" class="rounded-lg bg-indigo-600 disabled:opacity-40 px-3 py-2 text-white text-sm">Salvar sessão validada</button><span id="fbValidationStatus" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 self-start">Pendente de validação</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm text-indigo-900">
+              <label class="flex items-start gap-2.5 bg-white p-3 rounded-xl border border-indigo-100 cursor-pointer">
+                <input type="checkbox" class="fb-check mt-1 w-4 h-4 accent-indigo-600 rounded" />
+                <span>Conferi os <b>fatos e números brutos</b> antes de levar para a conversa.</span>
+              </label>
+              <label class="flex items-start gap-2.5 bg-white p-3 rounded-xl border border-indigo-100 cursor-pointer">
+                <input type="checkbox" class="fb-check mt-1 w-4 h-4 accent-indigo-600 rounded" />
+                <span>Considerei o <b>contexto humano</b> que não aparece na transcrição.</span>
+              </label>
+              <label class="flex items-start gap-2.5 bg-white p-3 rounded-xl border border-indigo-100 cursor-pointer">
+                <input type="checkbox" class="fb-check mt-1 w-4 h-4 accent-indigo-600 rounded" />
+                <span>Assumo a <b>autoria da decisão</b> (a IA apenas apoia o roteiro).</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ABA 6: GOVERNANÇA & LGPD                                  -->
+      <!-- ========================================================= -->
+      <section id="tab-lgpd" class="tab-content hidden fade-in space-y-6">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 mb-2">
+            <i class="fa-solid fa-shield-halved"></i> Compliance & Ética em IA
+          </span>
+          <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Governança & LGPD</h2>
+          <p class="text-sm text-slate-500 mt-1">Os 4 pilares adotados pelo LíderIA para garantir uso responsável de transcrições na gestão de pessoas.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+              <i class="fa-solid fa-bullhorn text-lg"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-2">1. Transparência além do pop-up do Meet</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              O aviso automático do Google Meet informa apenas sobre gravação. A equipe deve conhecer previamente que o conteúdo é estruturado por IA para <b>apoio à organização de tarefas e desenvolvimento</b>.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+              <i class="fa-solid fa-scale-balanced text-lg"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-2">2. Base Legal Adequada</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Antes de usar dados reais, valide a finalidade, a base legal, os acessos e a retenção com o responsável pela privacidade. A demo mantém os registros até a restauração manual.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+              <i class="fa-solid fa-comment-medical text-lg"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-2">3. Sinais de Clareza (não diagnóstico emocional)</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Evitamos inferir emoções, saúde mental ou ansiedade. O sistema mapeia apenas <b>sinais objetivos de comunicação</b>: dúvidas levantadas, pedidos de apoio, impedimentos citados e alinhamento com a meta.
+            </p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4">
+              <i class="fa-solid fa-user-check text-lg"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 text-base mb-2">4. Revisão obrigatória pelo líder</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Nenhuma decisão sobre avaliação, promoção ou desligamento é automatizada. O LíderIA entrega diagnósticos e roteiros <b>sugeridos</b>; a validação final e a responsabilidade são sempre humanas.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAIS                                                    -->
+  <!-- ========================================================= -->
+
+  <!-- Modal Iniciativa -->
+  <div id="initiativeModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden overflow-y-auto items-start sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="initiativeModalTitle" class="font-bold text-lg text-slate-900">Nova Iniciativa</h3>
+        <button onclick="closeModal('initiativeModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="initiativeForm" class="space-y-4">
+        <input type="hidden" id="initFormMode" value="new" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Iniciativa</label>
+          <input id="initNameInput" required type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tipo</label>
+            <select id="initTypeInput" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm">
+              <option value="Ciclo / Meta">Ciclo / Meta</option>
+              <option value="Projeto">Projeto</option>
+              <option value="Rotina">Rotina</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Período</label>
+            <input id="initPeriodInput" required type="text" placeholder="Ex.: Dez/2026" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição Geral</label>
+          <textarea id="initDescInput" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Objetivo Principal</label>
+          <input id="initObjInput" required type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('initiativeModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Novo Membro -->
+  <div id="memberModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden overflow-y-auto items-start sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-lg text-slate-900">Cadastrar Membro no Time</h3>
+        <button onclick="closeModal('memberModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="memberForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo</label>
+          <input id="memberNameInput" required type="text" placeholder="Ex.: Lucas Ferreira" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Papel na Iniciativa</label>
+          <input id="memberRoleInput" required type="text" placeholder="Ex.: Closer / SDR / Tech Lead" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Responsabilidades Esperadas</label>
+          <textarea id="memberRespInput" rows="2" placeholder="Descreva as entregas principais..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('memberModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Nova Tarefa -->
+  <div id="taskModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden overflow-y-auto items-start sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-lg text-slate-900">Nova Tarefa / Compromisso</h3>
+        <button onclick="closeModal('taskModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="taskForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Título da Tarefa</label>
+          <input id="taskTitleInput" required type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Responsável</label>
+            <select id="taskOwnerInput" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Prazo</label>
+            <input id="taskDueInput" required type="text" placeholder="Ex.: 18/12" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('taskModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white">Criar Tarefa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal KPI -->
+  <div id="kpiModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden overflow-y-auto items-start sm:items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-lg text-slate-900">Novo KPI / Resultado</h3>
+        <button onclick="closeModal('kpiModal')" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form id="kpiForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Indicador</label>
+          <input id="kpiLabelInput" required type="text" placeholder="Ex.: Taxa de Conversão" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Meta (texto curto)</label>
+          <input id="kpiTargetInput" required type="text" placeholder="Ex.: 25% ou R$ 150k" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Progresso Atual (%)</label>
+          <input id="kpiPctInput" type="number" min="0" max="100" value="40" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('kpiModal')" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-sm font-semibold text-white">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script src="/sync.js"></script><script src="/app.js"></script></body></html>

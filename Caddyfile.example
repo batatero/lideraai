@@ -1,0 +1,8 @@
+# Caddy executado no host da VPN. Substitua nome e IP.
+lideria.intra.example {
+    bind 100.64.0.10
+    tls internal
+    reverse_proxy 127.0.0.1:3187 {
+        flush_interval -1
+    }
+}

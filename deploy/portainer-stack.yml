@@ -1,0 +1,56 @@
+version: "3.8"
+
+services:
+  app:
+    image: "ghcr.io/batatero/lideraai:${IMAGE_TAG:?Defina IMAGE_TAG}"
+    networks:
+      - traefik_external
+    environment:
+      SUPABASE_URL: "${SUPABASE_URL:?Defina SUPABASE_URL}"
+      SUPABASE_SECRET_KEY: "${SUPABASE_SECRET_KEY:?Defina SUPABASE_SECRET_KEY}"
+      APP_PASSWORD: "${APP_PASSWORD:?Defina APP_PASSWORD}"
+      MCP_TOKEN: "${MCP_TOKEN:?Defina MCP_TOKEN}"
+      MCP_ORIGIN: "${MCP_ORIGIN:-}"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3187/healthz').then(r=>process.exit(r.ok?0:1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+    deploy:
+      mode: replicated
+      replicas: 1
+      update_config:
+        parallelism: 1
+        order: stop-first
+        monitor: 2m
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        order: stop-first
+        monitor: 2m
+        failure_action: pause
+      restart_policy:
+        condition: any
+        delay: 5s
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network=${TRAEFIK_EXTERNAL_NETWORK:?Defina TRAEFIK_EXTERNAL_NETWORK}"
+        - "traefik.http.services.lideria-app.loadbalancer.server.port=3187"
+        - "traefik.http.routers.lideria-web.rule=Host(`${LIDERIA_DOMAIN:-lideria.clickclose.com.br}`) && (Path(`/`) || Path(`/index.html`) || Path(`/style.css`) || Path(`/app.js`) || Path(`/sync.js`) || Path(`/healthz`) || PathPrefix(`/api/`) || PathPrefix(`/icons/`) || PathPrefix(`/inter/`))"
+        - "traefik.http.routers.lideria-web.entrypoints=${TRAEFIK_ENTRYPOINT:?Defina TRAEFIK_ENTRYPOINT}"
+        - "traefik.http.routers.lideria-web.tls=true"
+        - "traefik.http.routers.lideria-web.tls.certresolver=${TRAEFIK_CERTRESOLVER:?Defina TRAEFIK_CERTRESOLVER}"
+        - "traefik.http.routers.lideria-web.service=lideria-app"
+        - "traefik.http.routers.lideria-mcp.rule=Host(`${LIDERIA_DOMAIN:-lideria.clickclose.com.br}`) && Path(`/mcp`)"
+        - "traefik.http.routers.lideria-mcp.entrypoints=${TRAEFIK_ENTRYPOINT:?Defina TRAEFIK_ENTRYPOINT}"
+        - "traefik.http.routers.lideria-mcp.tls=true"
+        - "traefik.http.routers.lideria-mcp.tls.certresolver=${TRAEFIK_CERTRESOLVER:?Defina TRAEFIK_CERTRESOLVER}"
+        - "traefik.http.routers.lideria-mcp.service=lideria-app"
+        - "traefik.http.routers.lideria-mcp.middlewares=lideria-vpn"
+        - "traefik.http.middlewares.lideria-vpn.ipallowlist.sourcerange=${MCP_ALLOWED_CIDRS:-127.0.0.1/32}"
+
+networks:
+  traefik_external:
+    external: true
+    name: "${TRAEFIK_EXTERNAL_NETWORK:?Defina TRAEFIK_EXTERNAL_NETWORK}"

@@ -1,0 +1,7 @@
+.env
+.env.*
+!.env.example
+dadosProduto/
+node_modules/
+public/style.css
+*.zip

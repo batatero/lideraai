@@ -1,0 +1,137 @@
+{
+  "activeInitiativeId": "init-1",
+  "initiatives": [
+    {
+      "id": "init-1",
+      "name": "Meta de Vendas Q4 / Dezembro",
+      "type": "Ciclo / Meta",
+      "period": "01/12/2026 — 31/12/2026",
+      "description": "Sprint final do ano para acelerar fechamentos de contas Enterprise e destravar renovações em aberto com apoio de rituais diários no Google Meet.",
+      "objective": "Atingir R$ 180.000 em novos contratos e reduzir atrasos de follow-up em 40%.",
+      "kpis": [
+        {
+          "id": "kpi-1",
+          "label": "Receita Fechada",
+          "target": "R$ 180k",
+          "pct": 68
+        },
+        {
+          "id": "kpi-2",
+          "label": "Taxa de Conversão",
+          "target": "22%",
+          "pct": 55
+        },
+        {
+          "id": "kpi-3",
+          "label": "Follow-ups no Prazo",
+          "target": "95%",
+          "pct": 80
+        }
+      ]
+    },
+    {
+      "id": "init-2",
+      "name": "Implantação Novo CRM",
+      "type": "Projeto",
+      "period": "Nov/2026 — Jan/2027",
+      "description": "Migração da base comercial e treinamento do time no novo funil automatizado.",
+      "objective": "Concluir migração de 100% dos leads ativos sem perda de histórico.",
+      "kpis": [
+        {
+          "id": "kpi-4",
+          "label": "Migração de Dados",
+          "target": "100%",
+          "pct": 45
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "id": "m-1",
+      "name": "Ana Silva",
+      "role": "Closer Enterprise",
+      "responsibilities": "Conduzir negociações complexas, fechar propostas acima de R$ 20k e atualizar o pipeline.",
+      "status": "active",
+      "initiativeId": "init-1"
+    },
+    {
+      "id": "m-2",
+      "name": "Bruno Costa",
+      "role": "SDR / Pré-vendas",
+      "responsibilities": "Qualificar leads inbound/outbound, agendar demos qualificadas e registrar dores no CRM.",
+      "status": "active",
+      "initiativeId": "init-1"
+    },
+    {
+      "id": "m-3",
+      "name": "Carla Mendes",
+      "role": "Tech Lead / Pré-vendas Técnica",
+      "responsibilities": "Apoiar em provas de conceito (PoC), validar integrações e destravar dúvidas técnicas de clientes.",
+      "status": "active",
+      "initiativeId": "init-1"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "t-1",
+      "initiativeId": "init-1",
+      "title": "Enviar proposta revisada para Grupo Alvorada",
+      "owner": "Ana Silva",
+      "origin": "Fala na Reunião",
+      "due": "15/12",
+      "status": "Concluída"
+    },
+    {
+      "id": "t-2",
+      "initiativeId": "init-1",
+      "title": "Qualificar lista de 25 leads pendentes do webinar",
+      "owner": "Bruno Costa",
+      "origin": "Fala na Reunião",
+      "due": "12/12",
+      "status": "Atrasada"
+    },
+    {
+      "id": "t-3",
+      "initiativeId": "init-1",
+      "title": "Validar integração API do cliente Vértice",
+      "owner": "Carla Mendes",
+      "origin": "Sugestão da IA",
+      "due": "17/12",
+      "status": "Em andamento"
+    }
+  ],
+  "meetings": [
+    {
+      "id": "mtg-1",
+      "initiativeId": "init-1",
+      "title": "Weekly Comercial — Semana 1 Dezembro",
+      "date": "2026-12-08",
+      "participants": [
+        {
+          "name": "Ana Silva",
+          "isNew": false,
+          "rawLines": [
+            "Avancei com o Grupo Alvorada e fecho a proposta até sexta."
+          ],
+          "summary": "Reportou avanço na conta Grupo Alvorada com compromisso de envio de proposta.",
+          "signals": [
+            "Alinhado com a meta"
+          ]
+        },
+        {
+          "name": "Bruno Costa",
+          "isNew": false,
+          "rawLines": [
+            "Ainda estou em dúvida sobre qual critério priorizar na lista do webinar."
+          ],
+          "summary": "Pediu orientação sobre critérios de priorização dos leads.",
+          "signals": [
+            "Dúvida levantada",
+            "Pedido de apoio"
+          ]
+        }
+      ]
+    }
+  ]
+}

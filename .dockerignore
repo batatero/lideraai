@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!server.js
+!store.js
+!mcp.js
+!check-mcp.js
+!seed.json
+!tailwind.cjs
+!public/
+public/**
+!public/index.html
+!public/app.js
+!public/sync.js

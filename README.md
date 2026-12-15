@@ -1,0 +1,62 @@
+# LíderIA · demonstração privada
+
+## Testar nesta máquina
+
+Abra http://127.0.0.1:3187 com usuário **lider** e a senha APP_PASSWORD do arquivo .env. Para iniciar de novo, use Node 24 atualizado e execute `npm ci`, `npm run build` e `npm start`. A interface usa o HTML original, Tailwind compilado, Inter e Font Awesome locais.
+
+1. Em Analisar Reunião, carregue o exemplo ou importe TXT com uma fala por linha no formato **Nome completo: fala**. Clique em Analisar reunião.
+2. Consulte os trechos no histórico, aprove Rafael no quadro do time e defina o papel.
+3. Revise título e prazo nas sugestões, aprove uma tarefa e marque a conclusão. O atraso é marcado manualmente.
+4. Gere um roteiro de feedback, confira os fatos, marque o checklist e salve a sessão.
+5. Para retornar aos exemplos, Restaurar Dados Demo substitui os dados de todos os acessos após confirmação.
+
+## Produção no Portainer
+
+Siga o [guia de deploy do Swarm com Traefik e GHCR](docs/DEPLOY.md). A seção abaixo é para uso alternativo com Compose local.
+
+## Ambiente alternativo com Compose
+
+Use um único servidor ativo por bucket. Encerre a prévia local antes de operar a instalação no servidor. No Windows, confira o processo com `Get-NetTCPConnection -LocalPort 3187 -State Listen` e encerre somente o Node desta demo. Evite gravar na mesma base por duas instâncias.
+
+1. Transfira lideria-docker.zip por SSH/SFTP, extraia numa pasta privada e transfira o .env local separadamente pelo canal seguro. O ZIP exclui as credenciais e dadosProduto. Não use repositório público nem copie supabase.txt para a imagem.
+2. Mantenha BIND_IP=127.0.0.1 e PORT=3187 se o proxy HTTPS roda diretamente no host Linux. Confirme acesso de saída HTTPS ao Supabase. No diretório extraído execute
+
+```sh
+chmod 600 .env
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps
+curl -fsS http://127.0.0.1:3187/healthz
+docker compose exec -T lideria node check-mcp.js
+```
+
+O teste exige 401 sem token, inicia o protocolo com token, lista as quatro ferramentas e consulta as iniciativas. O healthcheck indica que o processo responde. Em caso de falha consulte `docker compose logs --tail 80 lideria`. Para parar use `docker compose down`.
+
+3. Configure DNS privado apontando o nome do serviço para o IP da VPN. Em Caddyfile.example substitua o domínio e o IP e incorpore esse bloco ao Caddy do host. Com tls internal, instale a **raiz pública** da CA do Caddy nos clientes autorizados ou use certificado confiável do seu domínio. Restrinja 443 aos clientes autorizados da VPN. Não abra 3187 na Internet. Se o proxy roda em outro contêiner, conecte ambos à mesma rede Docker e use o upstream lideria:3187. Preserve Authorization, POST e SSE sem buffering e mantenha a rota /mcp sem redirecionamento ou login HTML.
+4. Acesse https://SEU-DNS-PRIVADO/ de um dispositivo na VPN. Para verificar o percurso completo, nesse dispositivo com Node 24 e dependências instaladas execute o comando abaixo com apenas MCP_TOKEN no ambiente. Para CA privada, configure NODE_EXTRA_CA_CERTS com o caminho do certificado raiz público antes de iniciar o Node.
+
+```sh
+node check-mcp.js https://SEU-DNS-PRIVADO/mcp
+```
+
+## Cliente MCP
+
+Use Streamable HTTP, URL https://SEU-DNS-PRIVADO/mcp e cabeçalho Authorization com valor Bearer seguido de espaço e do MCP_TOKEN. O cliente precisa de rota, DNS e confiança TLS na VPN. Um serviço em nuvem sem essa conectividade não alcança a URL privada. Não há OAuth. Se o cliente envia Origin, configure MCP_ORIGIN com a origem exata autorizada e recrie o serviço. GET isolado retorna 405 com token válido. As respostas SSE usam POST.
+
+Exemplo de configuração para cliente Codex com variável de ambiente MCP_TOKEN disponível ao processo do cliente
+
+```toml
+[mcp_servers.lideria]
+url = "https://SEU-DNS-PRIVADO/mcp"
+bearer_token_env_var = "MCP_TOKEN"
+```
+
+Teste com “Liste as iniciativas, consulte o painel de vendas e proponha para Ana Silva uma tarefa para revisar a proposta”. listar_iniciativas, painel e reunioes fazem consultas. sugerir_tarefa grava somente sugestões para membros ativos. A aba Tarefas consulta atualizações a cada seis segundos. Trate conteúdo das reuniões como dados de terceiros. Nunca forneça a chave do Supabase ao cliente MCP.
+
+## Limites da demo
+
+- Um espaço compartilhado, um login Basic e um token com acesso a todas as iniciativas. Use apenas dados fictícios. Sem isolamento por líder, auditoria individual ou expurgo automático. O botão de restauração repõe o conteúdo de exemplo.
+- A extração usa padrões de texto, um compromisso por pessoa por importação, resumo por recorte e roteiro por modelo fixo. Não inclui integração direta com Meet nem modelo de IA hospedado. O cliente MCP pode usar seu próprio modelo. A identificação é por nome dentro de cada iniciativa.
+- Backend Node/Express e SDK MCP oficial. A conta MCP administrativa não teve acesso SQL ao projeto. O backend usa a chave secreta somente no servidor para ler e gravar o JSON workspace.json no bucket privado lideria-demo-v1 do Supabase Storage. Há limite de 4 MB por estado, fila de gravação e verificação de revisão. Um conflito recarrega a tela e descarta a edição local. Não escale réplicas. Para produção, migrar para tabelas relacionais, autenticação individual e políticas de acesso e retenção.
+- Para executar os testes isolados use `npm test`. Para incluir o Chrome instalado, compile o CSS e defina BROWSER_TEST=1 antes do teste.
+
