@@ -18,6 +18,22 @@ test('API, MCP e revisão humana', async (t) => {
   t.after(() => srv.close())
   const url = 'http://127.0.0.1:' + srv.address().port
   assert.equal((await fetch(url + '/api/state')).status, 401)
+  const checkUrl = url + '/api/mcp/check'
+  assert.equal((await fetch(checkUrl, { method: 'POST' })).status, 401)
+  const check = await fetch(checkUrl, {
+    method: 'POST',
+    headers: {
+      authorization: 'Basic ' + Buffer.from('lider:' + password).toString('base64'),
+      'content-type': 'application/json',
+    },
+    body: '{}',
+  })
+  assert.equal(check.status, 200)
+  assert.deepEqual(await check.json(), {
+    tools: ['listar_iniciativas', 'painel', 'reunioes', 'sugerir_tarefa'],
+    count: 2,
+  })
+  assert.equal((await store.read()).revision, 1)
   assert.equal((await fetch(url + '/mcp')).status, 401)
   const headers = { authorization: 'Bearer ' + token }
   assert.equal(
@@ -63,6 +79,19 @@ test('API, MCP e revisão humana', async (t) => {
   const tab = (name) => p.click('[data-tab="' + name + '"]')
   const saved = () => p.waitForSelector('body:not([inert])')
   await saved()
+  await tab('mcp')
+  assert.equal(await p.innerText('#mcpUrl'), url + '/mcp')
+  await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: url })
+  for (const id of ['mcpUrl', 'mcpCommand', 'mcpPrompt']) {
+    await p.click('[data-copy="' + id + '"]')
+    await p.waitForFunction(
+      async (id) => (await navigator.clipboard.readText()) === document.getElementById(id).textContent,
+      id,
+    )
+  }
+  await p.click('#checkMcp')
+  await p.getByText(/Servidor autenticado.*Iniciativas: 2/).waitFor()
+  assert.ok(!(await p.content()).includes(token))
   await tab('tasks')
   assert.ok((await p.innerText('#tasksTableBody')).includes('<b>especial</b>'))
   await p.getByText('Aprovar', { exact: true }).first().click()
@@ -93,6 +122,15 @@ test('API, MCP e revisão humana', async (t) => {
   t.after(() => fresh.close())
   await p.goto('http://127.0.0.1:' + fresh.address().port)
   await saved()
+  await p.setViewportSize({ width: 375, height: 740 })
+  await p.click('#mobileMenuBtn')
+  await tab('mcp')
+  await p.click('#checkMcp')
+  await p.getByText(/Servidor autenticado.*Iniciativas: 0/).waitFor()
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await p.click('#mobileMenuBtn')
+  await tab('overview')
+  await p.setViewportSize({ width: 1280, height: 720 })
   await p.click('#createFirst')
   await p.fill('#initNameInput', 'Primeira iniciativa')
   await p.fill('#initPeriodInput', '2026')

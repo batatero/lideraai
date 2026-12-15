@@ -40,6 +40,8 @@ node check-mcp.js https://SEU-DNS-PRIVADO/mcp
 
 ## Cliente MCP
 
+Abra **Conectar MCP** no menu lateral ou acesse [o guia local](http://127.0.0.1:3187/#mcp). A URL e o comando de configuração usam o domínio da página atual. O botão **Testar servidor MCP** verifica a exigência do token, autentica o servidor internamente, lista ferramentas e consulta iniciativas sem alterar dados. A resposta contém apenas os nomes das ferramentas e a quantidade de iniciativas. Para validar o caminho pela VPN, execute o pedido de teste no cliente externo.
+
 Use Streamable HTTP, URL https://SEU-DNS-PRIVADO/mcp e cabeçalho Authorization com valor Bearer seguido de espaço e do MCP_TOKEN. O cliente precisa de rota, DNS e confiança TLS na VPN. Um serviço em nuvem sem essa conectividade não alcança a URL privada. Não há OAuth. Se o cliente envia Origin, configure MCP_ORIGIN com a origem exata autorizada e recrie o serviço. GET isolado retorna 405 com token válido. As respostas SSE usam POST.
 
 Exemplo de configuração para cliente Codex com variável de ambiente MCP_TOKEN disponível ao processo do cliente

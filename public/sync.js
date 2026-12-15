@@ -15,7 +15,7 @@ async function start() {
     const r = await fetch('/api/state')
     if (!r.ok) throw Error()
     ;({ state, revision } = await r.json())
-    switchTab('overview')
+    switchTab(location.hash === '#mcp' ? 'mcp' : 'overview')
     byId('loading').hidden = true
     document.body.inert = false
     byId('sync').textContent = 'Sincronizado com o Supabase'

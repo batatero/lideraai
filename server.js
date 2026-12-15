@@ -2,6 +2,7 @@ import express from 'express'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { openStore } from './store.js'
 import { serveMcp } from './mcp.js'
+import { checkMcp } from './check-mcp.js'
 
 const hash = (s) => createHash('sha256').update(s).digest()
 export function createApp(store, password, token) {
@@ -43,6 +44,12 @@ export function createApp(store, password, token) {
     next()
   })
   app.get('/api/state', async (_, res) => res.json(await store.read()))
+  app.post('/api/mcp/check', async (req, res) => {
+    if (!req.is('application/json')) return res.sendStatus(400)
+    // O destino do token é sempre este processo, independente do Host ou do corpo.
+    const url = new URL('http://127.0.0.1:' + req.socket.localPort + '/mcp')
+    res.json(await checkMcp(url, token))
+  })
   app.put('/api/state', express.json({ limit: '4mb' }), async (req, res) => {
     if (!req.is('application/json') || !Number.isSafeInteger(req.body?.revision)) return res.sendStatus(400)
     if (req.body.reset) return res.sendStatus(400)

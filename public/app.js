@@ -30,6 +30,9 @@ function getActiveInitiative() {
 }
 
 function switchTab(tabId) {
+  if (tabId === 'mcp' || location.hash === '#mcp') {
+    history.replaceState(null, '', tabId === 'mcp' ? '#mcp' : location.pathname + location.search)
+  }
   currentTab = tabId
   if (tabId === 'tasks') refreshTasks()
   document.querySelectorAll('.tab-content').forEach((s) => s.classList.add('hidden'))
@@ -77,7 +80,7 @@ function renderAll() {
   byId('dashboard').classList.toggle('hidden', empty)
   byId('initiativeSwitcher').disabled = empty
   for (const btn of document.querySelectorAll('.nav-btn')) {
-    btn.disabled = empty && !['overview', 'lgpd'].includes(btn.dataset.tab)
+    btn.disabled = empty && !['overview', 'lgpd', 'mcp'].includes(btn.dataset.tab)
     btn.classList.toggle('opacity-50', btn.disabled)
   }
   if (empty) {
@@ -840,6 +843,64 @@ document.getElementById('taskOwnerFilter').addEventListener('change', (e) => {
 // Feedback
 document.getElementById('generateFeedbackBtn').addEventListener('click', generateFeedbackReport)
 document.querySelectorAll('.fb-check').forEach((c) => c.addEventListener('change', updateValidationStatus))
+
+// Guia de conexão. O token fica no servidor e nunca entra nos trechos copiáveis.
+const localMcp = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+const mcpUrl = new URL('/mcp', location.origin).href
+byId('mcpEnvironment').textContent = localMcp ? 'Nesta máquina' : 'Servidor remoto'
+byId('mcpUrl').textContent = mcpUrl
+byId('mcpCommand').textContent =
+  'codex mcp add lideria --url "' + mcpUrl + '" --bearer-token-env-var MCP_TOKEN'
+byId('mcpNetwork').textContent = localMcp
+  ? 'Este endereço funciona em clientes executados nesta máquina. Para conectar de outro dispositivo, abra o LíderIA pelo domínio HTTPS e copie o endereço de lá.'
+  : 'O cliente precisa alcançar este domínio e estar na rede autorizada pelo Traefik. Um assistente na nuvem precisa de uma rota própria de acesso.'
+if (!localMcp && location.protocol !== 'https:') {
+  byId('mcpNetwork').textContent = 'Abra o LíderIA por HTTPS antes de configurar um cliente remoto.'
+  byId('mcpCommand').textContent = 'HTTPS necessário'
+  document.querySelectorAll('[data-copy]').forEach((b) => (b.disabled = true))
+}
+document.querySelectorAll('[data-copy]').forEach((button) => {
+  button.onclick = async () => {
+    const target = byId(button.dataset.copy)
+    try {
+      await navigator.clipboard.writeText(target.textContent)
+      showToast('Copiado!')
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(target)
+      const selection = window.getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      showToast('Texto selecionado. Use a opção Copiar do dispositivo.', 'info')
+    }
+  }
+})
+byId('checkMcp').onclick = async () => {
+  const result = byId('mcpResult')
+  const button = byId('checkMcp')
+  button.disabled = true
+  result.className = 'text-sm font-medium text-slate-600'
+  result.textContent = 'Autenticando e consultando o servidor…'
+  try {
+    const response = await fetch('/api/mcp/check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(18000),
+    })
+    if (!response.ok) throw Error()
+    const { tools, count } = await response.json()
+    result.className = 'text-sm font-medium text-emerald-700'
+    result.textContent =
+      'Servidor autenticado. Ferramentas: ' + tools.length + ' · Iniciativas: ' + count + '.'
+  } catch {
+    result.className = 'text-sm font-medium text-rose-700'
+    result.textContent =
+      'Falha no teste interno. Confira a sessão, os logs da aplicação e a conexão com o Supabase.'
+  } finally {
+    button.disabled = false
+  }
+}
 
 // Inicialização
 document.getElementById('meetingDateInput').value = new Date().toISOString().split('T')[0]

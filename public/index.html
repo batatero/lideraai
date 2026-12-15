@@ -47,7 +47,7 @@
     <div id="sidebarOverlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden"></div>
 
     <!-- Menu Lateral Esquerdo (Sidebar) -->
-    <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen w-72 bg-slate-900 text-slate-300 flex flex-col justify-between z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+    <aside id="sidebar" class="fixed md:sticky top-0 left-0 h-screen overflow-y-auto w-72 bg-slate-900 text-slate-300 flex flex-col justify-between z-40 transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
       <div>
         <!-- Logo -->
         <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
@@ -101,6 +101,10 @@
             <span>Feedback & PDI</span>
           </button>
           <div class="pt-3 mt-3 border-t border-slate-800">
+            <button data-tab="mcp" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
+              <i class="fa-solid fa-plug w-5 text-center"></i>
+              <span>Conectar MCP</span>
+            </button>
             <button data-tab="lgpd" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
               <i class="fa-solid fa-shield-halved w-5 text-center"></i>
               <span>Governança & LGPD</span>
@@ -510,6 +514,76 @@
         </div>
       </section>
 
+      <section id="tab-mcp" class="tab-content hidden fade-in space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight text-slate-900">Conectar MCP</h2>
+          <p class="mt-1 text-sm text-slate-600">Conecte seu assistente de IA ao LíderIA para consultar iniciativas e propor tarefas para revisão.</p>
+        </div>
+        <div class="grid xl:grid-cols-3 gap-5 items-start">
+          <div class="xl:col-span-2 space-y-5 min-w-0">
+            <div class="bg-white rounded-2xl border shadow-sm p-5 sm:p-6 space-y-4">
+              <div class="flex gap-2 items-center justify-between flex-wrap">
+                <h3 class="font-bold">1. Use o endereço do servidor</h3>
+                <span id="mcpEnvironment" class="text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-full px-3 py-1"></span>
+              </div>
+              <div class="flex items-center gap-2 bg-slate-50 border rounded-xl p-2">
+                <code id="mcpUrl" class="text-sm break-all flex-1 px-1 select-all"></code>
+                <button data-copy="mcpUrl" class="rounded-lg text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-3 py-2"><i class="fa-regular fa-copy mr-1"></i> Copiar</button>
+              </div>
+              <p id="mcpNetwork" class="text-sm text-slate-600 leading-relaxed"></p>
+            </div>
+            <div class="bg-white rounded-2xl border shadow-sm p-5 sm:p-6 space-y-4">
+              <h3 class="font-bold">2. Configure o cliente de IA</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">Localize <code>MCP_TOKEN</code> no arquivo <code>.env</code> do servidor ou nas variáveis da stack no Portainer. Use apenas esse token no cliente de confiança. Ele dá acesso a todas as iniciativas.</p>
+              <div class="bg-slate-900 text-slate-100 p-4 rounded-xl space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold">Codex CLI</span>
+                  <button data-copy="mcpCommand" class="text-xs font-semibold text-indigo-100 hover:text-white"><i class="fa-regular fa-copy mr-1"></i> Copiar comando</button>
+                </div>
+                <code id="mcpCommand" class="block break-all text-sm select-all text-indigo-100"></code>
+              </div>
+              <p class="text-sm text-slate-600 leading-relaxed">Defina <code>MCP_TOKEN</code> no ambiente em que o Codex é iniciado. Execute o comando no terminal, reabra o Codex e confira a conexão com <code>/mcp</code>. O comando copia apenas o nome da variável.</p>
+              <details class="border-t pt-4 text-sm">
+                <summary class="cursor-pointer font-semibold text-indigo-700">Configurar outro cliente MCP</summary>
+                <ol class="list-decimal ml-5 mt-3 space-y-2 text-slate-600">
+                  <li>Adicione um servidor chamado <b>lideria</b> e cole o endereço acima.</li>
+                  <li>Escolha <b>Streamable HTTP</b> e autenticação <b>Bearer</b>. A V1 não oferece OAuth.</li>
+                  <li>Se houver um campo de token, informe apenas o valor. Para cabeçalhos personalizados, use <code>Authorization</code> com o valor <code>Bearer &lt;seu_token&gt;</code>.</li>
+                  <li>Salve, conecte e atualize a lista de ferramentas. Nunca cole o token no chat.</li>
+                </ol>
+              </details>
+            </div>
+            <div class="bg-white rounded-2xl border shadow-sm p-5 sm:p-6 space-y-3">
+              <h3 class="font-bold">3. Confirme pelo assistente</h3>
+              <p id="mcpPrompt" class="bg-indigo-50 text-indigo-900 p-4 rounded-xl text-sm">Use a ferramenta listar_iniciativas do LíderIA e mostre os nomes das iniciativas e seus objetivos.</p>
+              <button data-copy="mcpPrompt" class="text-sm font-semibold text-indigo-700"><i class="fa-regular fa-copy mr-1"></i> Copiar pedido de teste</button>
+            </div>
+          </div>
+          <div class="min-w-0 space-y-5">
+            <div class="bg-white rounded-2xl border shadow-sm p-5 space-y-3">
+              <h3 class="font-bold"><i class="fa-solid fa-stethoscope text-indigo-600 mr-2"></i>Diagnóstico interno</h3>
+              <p class="text-sm leading-relaxed text-slate-600">Verifique a autenticação, as ferramentas e a leitura do banco. A conexão externa e a VPN precisam ser confirmadas pelo cliente.</p>
+              <button id="checkMcp" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold w-full py-2.5 text-sm disabled:opacity-60">Testar servidor MCP</button>
+              <p id="mcpResult" role="status" class="text-sm font-medium"></p>
+            </div>
+            <div class="bg-white rounded-2xl border shadow-sm p-5 space-y-4 text-sm text-slate-600">
+              <h3 class="font-bold text-slate-900 text-base">Ferramentas disponíveis</h3>
+              <p><code class="block text-indigo-700 font-semibold">listar_iniciativas</code>Objetivos e indicadores</p>
+              <p><code class="block text-indigo-700 font-semibold">painel</code>Equipe e tarefas da iniciativa</p>
+              <p><code class="block text-indigo-700 font-semibold">reunioes</code>Resumos e sinais registrados</p>
+              <p><code class="block text-indigo-700 font-semibold">sugerir_tarefa</code>Cria uma sugestão para o líder revisar em Tarefas &amp; Ações.</p>
+            </div>
+            <details class="text-sm rounded-2xl bg-white border p-5 text-slate-600">
+              <summary class="cursor-pointer text-slate-900 font-semibold">Problemas de conexão?</summary>
+              <div class="space-y-3 pt-3 break-words">
+                <p><b>401</b> · Confira o token e o prefixo Bearer. A senha do líder e a chave do Supabase não servem para o MCP.</p>
+                <p><b>403</b> · Confira a VPN, os IPs em <code>MCP_ALLOWED_CIDRS</code> e, se o cliente envia Origin, o valor de <code>MCP_ORIGIN</code>.</p>
+                <p><b>405</b> · Use um cliente Streamable HTTP. Abrir a URL pelo navegador não inicia a sessão MCP.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
