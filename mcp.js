@@ -13,7 +13,7 @@ export async function serveMcp(req, res, store) {
         annotations: { readOnlyHint, destructiveHint: false, openWorldHint: false },
       },
       async (input) => {
-        const state = store.read().state
+        const state = (await store.read()).state
         const init = state.initiatives.find((i) => i.id === input.initiativeId)
         if (input.initiativeId !== undefined && !init)
           return { isError: true, content: [{ type: 'text', text: 'Iniciativa inválida' }] }

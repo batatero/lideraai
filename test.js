@@ -34,7 +34,7 @@ test('API, MCP e revisão humana', async (t) => {
     assert.ok(JSON.parse(result.content[0].text))
   }
   await call('sugerir_tarefa', { initiativeId, title: 'Proposta <b>especial</b>', owner: 'Ana Silva' })
-  assert.equal(store.read().state.tasks[0].status, 'Sugerida')
+  assert.equal((await store.read()).state.tasks[0].status, 'Sugerida')
   await assert.rejects(
     store.update((s) => s, 1),
     { status: 409 },
@@ -65,12 +65,12 @@ test('API, MCP e revisão humana', async (t) => {
   assert.ok((await p.innerText('#tasksTableBody')).includes('<b>especial</b>'))
   await p.getByText('Aprovar', { exact: true }).first().click()
   await saved()
-  assert.equal(store.read().state.tasks[0].status, 'Em andamento')
+  assert.equal((await store.read()).state.tasks[0].status, 'Em andamento')
   await tab('meetings')
   await p.click('#loadSampleTranscriptBtn')
   await p.click('#analyzeMeetingBtn')
   await saved()
-  assert.equal(store.read().state.meetings.length, 2)
+  assert.equal((await store.read()).state.meetings.length, 2)
   await tab('team')
   await p.locator('[id^=p-role-]').first().fill('Analista')
   await p.getByText('Aprovar no Time', { exact: true }).first().click()
@@ -85,4 +85,17 @@ test('API, MCP e revisão humana', async (t) => {
   await tab('feedback')
   assert.match(await p.innerText('#history'), /Validado/)
   assert.deepEqual(errors, [])
+})
+import { rows, stateFrom } from './database.js'
+import { seed } from './store.js'
+test('Preserva os dados na conversão relacional, incluindo históricos', () => {
+  const s = seed()
+  s.feedback.push({ initiativeId: 'init-1', memberId: 'm-1', report: 'Ação', date: '15/12/2026' })
+  s.meetings[0].transcript = 'Teste'
+  s.tasks[0].meetingId = s.meetings[0].id
+  s.members.push({ ...s.members[0], id: 'm-4', initiativeId: 'init-2' })
+  const d = JSON.parse(JSON.stringify(rows(s)))
+  assert.equal(d.pessoas.length, 3)
+  assert.equal(d.vinculos.length, 4)
+  assert.deepEqual(stateFrom(d), s)
 })

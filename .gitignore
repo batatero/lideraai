@@ -5,3 +5,4 @@ dadosProduto/
 node_modules/
 public/style.css
 *.zip
+supabase/.temp/

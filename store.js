@@ -1,3 +1,4 @@
+import { rpc, rows, stateFrom } from './database.js'
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 
@@ -56,70 +57,28 @@ export const schema = z
 export function seed() {
   return schema.parse(JSON.parse(readFileSync('seed.json', 'utf8')))
 }
-const bucket = 'lideria-demo-v1'
-const path = '/object/' + bucket + '/workspace.json'
-async function storage(route, method = 'GET', data) {
-  const r = await fetch(process.env.SUPABASE_URL + '/storage/v1' + route, {
-    method,
-    signal: AbortSignal.timeout(12000),
-    redirect: 'error',
-    headers: {
-      apikey: process.env.SUPABASE_SECRET_KEY,
-      'Content-Type': 'application/json',
-      'cache-control': 'no-cache',
-    },
-    body: data && JSON.stringify(data),
-  })
-  if (!r.ok) {
-    const err = await r.json().catch(() => ({}))
-    throw Object.assign(new Error('Storage ' + method + ' ' + r.status + ' ' + (err.errorCode || '')), {
-      missing: err.errorCode === 'NoSuchKey' || err.message === 'Object not found',
-    })
-  }
-  return r.json()
-}
 
 export async function openStore(memory = false) {
-  let current
-  if (!memory) {
-    const buckets = await storage('/bucket')
-    const existing = buckets.find((b) => b.id === bucket)
-    if (existing?.public !== false && existing) throw Error('Bucket deve ser privado')
-    if (!existing) await storage('/bucket', 'POST', { id: bucket, name: bucket, public: false })
-    try {
-      current = await storage(path + '?v=' + Date.now())
-    } catch (e) {
-      if (!e.missing) throw e
-      await storage(path, 'POST', { revision: 1, state: seed() })
-      current = await storage(path + '?v=' + Date.now())
-    }
-  } else current = { revision: 1, state: seed() }
-  current = z.object({ revision: z.number().int(), state: schema }).parse(current)
-  let queue = Promise.resolve()
+  let current = memory ? { revision: 1, state: seed() } : null
+  async function read() {
+    if (memory) return structuredClone(current)
+    const d = await rpc('ler')
+    if (!d.revision) throw Error('Execute a importação inicial antes de abrir o servidor')
+    return { revision: d.revision, state: schema.parse(stateFrom(d)) }
+  }
+  if (!memory) await read()
   return {
-    read: () => structuredClone(current),
-    update(change, revision) {
-      const job = queue.then(async () => {
-        if (!memory) {
-          const remote = await storage(path + '?v=' + Date.now())
-          if (remote.revision !== current.revision) {
-            current = { revision: z.number().int().parse(remote.revision), state: schema.parse(remote.state) }
-          }
-        }
-        if (revision !== undefined && revision !== current.revision)
-          throw Object.assign(Error('Conflito'), { status: 409 })
-        const next = {
-          revision: current.revision + 1,
-          state: schema.parse(change(structuredClone(current.state))),
-        }
-        if (Buffer.byteLength(JSON.stringify(next)) > 4000000)
-          throw Object.assign(Error('Limite'), { status: 413 })
-        if (!memory) await storage(path, 'PUT', next)
-        current = next
-        return next.revision
-      })
-      queue = job.catch(() => {})
-      return job
+    read,
+    async update(change, revision) {
+      const previous = memory ? structuredClone(current) : await read()
+      if (revision !== undefined && revision !== previous.revision)
+        throw Object.assign(Error('Conflito'), { status: 409 })
+      const state = schema.parse(change(previous.state))
+      if (Buffer.byteLength(JSON.stringify(state)) > 4000000)
+        throw Object.assign(Error('Limite'), { status: 413 })
+      if (!memory) return rpc('salvar', { esperada: previous.revision, dados: rows(state) })
+      current = { revision: previous.revision + 1, state }
+      return current.revision
     },
   }
 }

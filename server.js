@@ -42,7 +42,7 @@ export function createApp(store, password, token) {
       return res.set('WWW-Authenticate', 'Basic realm="LiderIA"').sendStatus(401)
     next()
   })
-  app.get('/api/state', (_, res) => res.json(store.read()))
+  app.get('/api/state', async (_, res) => res.json(await store.read()))
   app.put('/api/state', express.json({ limit: '4mb' }), async (req, res) => {
     if (!req.is('application/json') || !Number.isSafeInteger(req.body?.revision)) return res.sendStatus(400)
     const revision = await store.update(

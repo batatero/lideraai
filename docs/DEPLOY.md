@@ -17,7 +17,7 @@ O build não recebe variáveis da aplicação. O runtime Node 24 atende interfac
 | TRAEFIK_CERTRESOLVER | Mesmo resolver TLS do Acervo |
 | MCP_ALLOWED_CIDRS | IP autorizado com /32 ou faixas da VPN separadas por vírgulas, como vistas pelo Traefik. Padrão restrito a 127.0.0.1/32 |
 | SUPABASE_URL | URL do projeto externo, sem barra final |
-| SUPABASE_SECRET_KEY | Chave secreta de servidor do projeto com acesso ao Storage |
+| SUPABASE_SECRET_KEY | Chave secreta de servidor do projeto com acesso às funções da Data API |
 | APP_PASSWORD | Senha exclusiva de lider com 16 ou mais caracteres |
 | MCP_TOKEN | Token Bearer exclusivo de no mínimo 32 caracteres |
 | MCP_ORIGIN | Opcional. Se o cliente enviar Origin, informe a origem exata autorizada, com esquema e sem caminho. Deixe vazio para clientes sem Origin |
@@ -29,7 +29,7 @@ Gere senha e token distintos em um gerenciador de senhas. Prefira 32 bytes aleat
 1. Em DNS, na zona clickclose.com.br crie o registro A lideria apontando para o mesmo IPv4 público da VPS. Comece em modo somente DNS. Só publique AAAA com IPv6 funcional no mesmo Traefik. Confirme a resolução com nslookup lideria.clickclose.com.br. Para mudar o domínio depois, ajuste DNS e LIDERIA_DOMAIN, revise MCP_ORIGIN e endereços dos clientes e atualize a stack.
 2. Consulte o [Actions](https://github.com/batatero/lideraai/actions) e aguarde a publicação. Se o pacote GHCR for privado, selecione o registro ghcr.io já cadastrado no Portainer com acesso de leitura a batatero/lideraai. Se precisar de credencial, use conta autorizada com token de leitura de pacotes (read:packages). A credencial do registro fica fora do YAML e do contêiner.
 3. Confira no Acervo os três valores do Traefik sem editar a stack existente. Confira se o proxy suporta o middleware IPAllowList. O roteador web libera os caminhos da V1. O /mcp passa pelo roteador dedicado lideria-mcp com lista de IPs e autenticação Bearer. O DNS público não estabelece rota pela VPN. Garanta que o cliente use a rota correta e que o proxy veja o endereço autorizado. Se o proxy só vir um gateway compartilhado por clientes públicos e privados, mantenha o bloqueio e corrija a rota antes de liberar. Não autorize a faixa inteira da Internet.
-4. Pare a prévia local e qualquer outro escritor que use o mesmo Storage. Faça uma cópia privada de lideria-demo-v1/workspace.json antes de trocar a versão. A V1 usa esse objeto no Supabase, com limite de 4 MB para o estado. Se estiver ausente o servidor inicializa exemplos. Nunca use Restaurar Dados Demo como rollback.
+4. O projeto original já foi migrado para Postgres. Confirme que não há alterações posteriores na versão legada do Storage antes de trocar a imagem. Se houver, concilie os dados primeiro. Não use versões antigas que gravam em workspace.json em paralelo. Em outro projeto, siga a inicialização descrita no README. A V1 mantém o limite de 4 MB por estado. Faça backup do banco antes da atualização.
 5. No ambiente Swarm do Portainer, abra Stacks → Add stack → Web editor. Nomeie **lideria**. Cole o conteúdo completo do YAML vinculado acima, cadastre as variáveis e clique em Deploy the stack. Mantenha uma réplica. A política stop-first evita dois escritores e causa uma breve interrupção.
 6. Verifique 1/1 em lideria_app e os logs. Confira o certificado e rode os comandos abaixo de uma máquina autorizada.
 
@@ -39,13 +39,13 @@ curl -i https://lideria.clickclose.com.br/api/state
 curl -i -X POST https://lideria.clickclose.com.br/mcp
 ```
 
-Espere 200 com {"ok":true}, 401 sem login e 401 sem Bearer dentro da lista permitida. Fora da VPN espere 403 em /mcp. Entre no site com usuário lider e a senha configurada, confira o painel e salve uma alteração de teste. O healthcheck verifica o processo após a abertura do Storage, não a disponibilidade contínua do Supabase.
+Espere 200 com {"ok":true}, 401 sem login e 401 sem Bearer dentro da lista permitida. Fora da VPN espere 403 em /mcp. Entre no site com usuário lider e a senha configurada, confira o painel e salve uma alteração de teste. O healthcheck verifica o processo após a leitura inicial do Postgres, não a disponibilidade contínua do Supabase.
 
 Para validar MCP com Node 24 e npm ci em uma máquina autorizada, disponibilize apenas MCP_TOKEN no ambiente local e execute `node check-mcp.js https://lideria.clickclose.com.br/mcp`. O teste lista quatro ferramentas e consulta iniciativas sem escrever. O cliente deve suportar Streamable HTTP e Bearer. GET autenticado isolado responde 405. Um cliente na nuvem precisa de conectividade compatível com a lista permitida.
 
 ## Atualizar e reverter
 
 1. Após cada push em main, espere os dois jobs verdes e guarde a nova tag. O Actions não altera a VPS.
-2. Salve a tag, YAML e configuração anteriores em local seguro. Faça backup do objeto privado. No editor da stack altere IMAGE_TAG e aplique eventuais mudanças do YAML da mesma versão. Escolha Update the stack, acompanhe a troca e repita as verificações.
+2. Salve a tag, YAML e configuração anteriores em local seguro. Faça backup do Postgres. No editor da stack altere IMAGE_TAG e aplique eventuais mudanças do YAML da mesma versão. Escolha Update the stack, acompanhe a troca e repita as verificações.
 3. Falhas de tarefa durante o monitoramento de dois minutos acionam rollback automático quando já existe uma versão anterior. Se o rollback falhar ele pausa. Na primeira instalação, corrija a causa e reaplique.
-4. Para rollback manual, recoloque no Portainer a tag anterior e restaure o YAML e as variáveis compatíveis. Atualize a stack e confira 1/1, HTTPS, login e MCP. Mesmo após rollback automático alinhe o editor do Portainer à tag efetivamente ativa. O rollback da imagem preserva o estado atual do Storage. Se precisar recuperar dados, pare os escritores e avalie a perda de alterações antes de restaurar uma cópia.
+4. Para rollback manual, recoloque no Portainer a tag anterior e restaure o YAML e as variáveis compatíveis. Atualize a stack e confira 1/1, HTTPS, login e MCP. Mesmo após rollback automático alinhe o editor do Portainer à tag efetivamente ativa. Use apenas versões compatíveis com o banco atual. Uma imagem anterior à migração verá o arquivo antigo e não refletirá gravações no Postgres. Se precisar recuperar dados, pare os escritores e avalie a perda de alterações antes de restaurar uma cópia.
