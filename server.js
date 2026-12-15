@@ -1,6 +1,6 @@
 import express from 'express'
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { openStore, seed } from './store.js'
+import { openStore } from './store.js'
 import { serveMcp } from './mcp.js'
 
 const hash = (s) => createHash('sha256').update(s).digest()
@@ -45,10 +45,8 @@ export function createApp(store, password, token) {
   app.get('/api/state', async (_, res) => res.json(await store.read()))
   app.put('/api/state', express.json({ limit: '4mb' }), async (req, res) => {
     if (!req.is('application/json') || !Number.isSafeInteger(req.body?.revision)) return res.sendStatus(400)
-    const revision = await store.update(
-      () => (req.body.reset === true ? seed() : req.body.state),
-      req.body.revision,
-    )
+    if (req.body.reset) return res.sendStatus(400)
+    const revision = await store.update(() => req.body.state, req.body.revision)
     res.json({ revision })
   })
   app.use('/icons', express.static('node_modules/@fortawesome/fontawesome-free'))

@@ -4,13 +4,15 @@ import { chromium } from 'playwright'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createApp } from './server.js'
-import { openStore } from './store.js'
+import { openStore, schema } from './store.js'
+import { readFileSync } from 'node:fs'
+const seed = () => schema.parse(JSON.parse(readFileSync('tests/fixture.json', 'utf8')))
 import { once } from 'node:events'
 
 test('API, MCP e revisão humana', async (t) => {
   const password = crypto.randomUUID(),
     token = crypto.randomUUID()
-  const store = await openStore(true)
+  const store = await openStore(true, seed())
   const srv = createApp(store, password, token).listen(0, '127.0.0.1')
   await once(srv, 'listening')
   t.after(() => srv.close())
@@ -67,7 +69,7 @@ test('API, MCP e revisão humana', async (t) => {
   await saved()
   assert.equal((await store.read()).state.tasks[0].status, 'Em andamento')
   await tab('meetings')
-  await p.click('#loadSampleTranscriptBtn')
+  await p.fill('#meetingTranscriptInput', 'Participante Teste: Vou enviar a planilha amanhã.')
   await p.click('#analyzeMeetingBtn')
   await saved()
   assert.equal((await store.read()).state.meetings.length, 2)
@@ -84,10 +86,27 @@ test('API, MCP e revisão humana', async (t) => {
   await saved()
   await tab('feedback')
   assert.match(await p.innerText('#history'), /Validado/)
+  assert.equal(await p.locator('#resetDemoBtn').count(), 0)
+  const empty = await openStore(true)
+  const fresh = createApp(empty, password, token).listen(0, '127.0.0.1')
+  await once(fresh, 'listening')
+  t.after(() => fresh.close())
+  await p.goto('http://127.0.0.1:' + fresh.address().port)
+  await saved()
+  await p.click('#createFirst')
+  await p.fill('#initNameInput', 'Primeira iniciativa')
+  await p.fill('#initPeriodInput', '2026')
+  await p.fill('#initObjInput', 'Objetivo')
+  await p.click('#initiativeForm button[type=submit]')
+  await saved()
+  await p.reload()
+  await saved()
+  assert.equal(await p.innerText('#ovTitle'), 'Primeira iniciativa')
+  assert.equal((await empty.read()).state.tasks.length, 0)
   assert.deepEqual(errors, [])
 })
 import { rows, stateFrom } from './database.js'
-import { seed } from './store.js'
+
 test('Preserva os dados na conversão relacional, incluindo históricos', () => {
   const s = seed()
   s.feedback.push({ initiativeId: 'init-1', memberId: 'm-1', report: 'Ação', date: '15/12/2026' })

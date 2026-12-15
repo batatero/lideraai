@@ -72,6 +72,18 @@ function closeModal(id) {
 
 // Renderização Geral
 function renderAll() {
+  const empty = !state.initiatives.length
+  byId('onboarding').classList.toggle('hidden', !empty)
+  byId('dashboard').classList.toggle('hidden', empty)
+  byId('initiativeSwitcher').disabled = empty
+  for (const btn of document.querySelectorAll('.nav-btn')) {
+    btn.disabled = empty && !['overview', 'lgpd'].includes(btn.dataset.tab)
+    btn.classList.toggle('opacity-50', btn.disabled)
+  }
+  if (empty) {
+    byId('initiativeSwitcher').innerHTML = '<option>Nenhuma iniciativa</option>'
+    return
+  }
   renderInitiativeSwitcher()
   renderBadges()
   renderOverview()
@@ -286,25 +298,13 @@ function goToFeedback(memberId) {
 }
 
 // Aba 3: Analisar Reunião (Parser Local Inteligente)
-const SAMPLE_TRANSCRIPT = `Ana Silva: Bom dia, time. Fechei a proposta do Grupo Alvorada ontem e agora vou focar na conta Horizonte. Preciso enviar a proposta final para a Horizonte até dia 19/12.
-Bruno Costa: Pessoal, ainda estou um pouco inseguro sobre qual script usar nos leads frios do webinar. Vou revisar os 25 leads atrasados e me comprometo a atualizar o CRM até amanhã.
-Carla Mendes: Estou travada na integração de homologação do cliente Vértice porque falta a chave de API do time deles. Preciso de apoio comercial para cobrar o contato técnico deles.
-Rafael Oliveira: Oi pessoal, entrei hoje na célula de expansão! Vou mapear as 10 maiores contas do setor financeiro e trazer um diagnóstico na próxima reunião.`
-
-document.getElementById('loadSampleTranscriptBtn').addEventListener('click', () => {
-  document.getElementById('meetingTitleInput').value = 'Daily Comercial — Fechamento Dezembro'
-  document.getElementById('meetingDateInput').value = new Date().toISOString().split('T')[0]
-  document.getElementById('meetingTranscriptInput').value = SAMPLE_TRANSCRIPT
-  showToast('Transcrição de exemplo carregada!', 'info')
-})
-
 document.getElementById('analyzeMeetingBtn').addEventListener('click', () => {
   const title = document.getElementById('meetingTitleInput').value.trim() || 'Reunião Sem Título'
   const date = document.getElementById('meetingDateInput').value || new Date().toISOString().split('T')[0]
   const text = document.getElementById('meetingTranscriptInput').value.trim()
 
   if (!text) {
-    showToast('Cole uma transcrição ou clique em Carregar Exemplo.', 'warning')
+    showToast('Cole uma transcrição ou importe um arquivo TXT.', 'warning')
     return
   }
 
@@ -694,15 +694,12 @@ document.getElementById('initiativeSwitcher').addEventListener('change', (e) => 
   showToast('Iniciativa alterada!', 'info')
 })
 
-document.getElementById('resetDemoBtn').addEventListener('click', () => {
-  if (confirm('Restaurar exemplos e apagar todas as edições da demo compartilhada?')) saveState(true)
-})
-
+byId('createFirst').onclick = () => byId('newInitiativeBtn').click()
 // Modais Iniciativa
 document.getElementById('newInitiativeBtn').addEventListener('click', () => {
-  document.getElementById('initFormMode').value = 'new'
   document.getElementById('initiativeModalTitle').textContent = 'Nova Iniciativa'
   document.getElementById('initiativeForm').reset()
+  document.getElementById('initFormMode').value = 'new'
   openModal('initiativeModal')
 })
 document.getElementById('editInitiativeBtn').addEventListener('click', () => {

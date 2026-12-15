@@ -16,13 +16,15 @@ async function start() {
     if (!r.ok) throw Error()
     ;({ state, revision } = await r.json())
     switchTab('overview')
+    byId('loading').hidden = true
     document.body.inert = false
-    byId('sync').textContent = 'Sincronizado • Demo'
+    byId('sync').textContent = 'Sincronizado com o Supabase'
   } catch {
-    byId('sync').textContent = 'Erro ao abrir. Recarregue a página.'
+    byId('loading').textContent = byId('sync').textContent =
+      'Falha ao consultar o banco. Recarregue a página.'
   }
 }
-async function saveState(reset = false) {
+async function saveState() {
   saving = true
   document.body.inert = true
   byId('sync').textContent = 'Salvando…'
@@ -30,12 +32,11 @@ async function saveState(reset = false) {
     const r = await fetch('/api/state', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ state, revision, reset }),
+      body: JSON.stringify({ state, revision }),
     })
     if (!r.ok) throw Error(r.status === 409 ? 'Outra sessão alterou os dados.' : 'Falha ao salvar.')
     revision = (await r.json()).revision
-    if (reset) return location.reload()
-    byId('sync').textContent = 'Sincronizado • Demo'
+    byId('sync').textContent = 'Sincronizado com o Supabase'
   } catch (e) {
     alert(e.message + ' Esta edição não foi confirmada. A página vai recarregar.')
     location.reload()

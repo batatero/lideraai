@@ -1,5 +1,4 @@
 import { rpc, rows, stateFrom } from './database.js'
-import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 
 const str = z.string(),
@@ -54,16 +53,19 @@ export const schema = z
   })
   .refine((s) => s.initiatives.some((i) => i.id === s.activeInitiativeId))
 
-export function seed() {
-  return schema.parse(JSON.parse(readFileSync('seed.json', 'utf8')))
+export function emptyState() {
+  return { activeInitiativeId: null, initiatives: [], members: [], tasks: [], meetings: [], feedback: [] }
 }
 
-export async function openStore(memory = false) {
-  let current = memory ? { revision: 1, state: seed() } : null
+export async function openStore(memory = false, initial = emptyState()) {
+  let current = memory ? { revision: 1, state: initial } : null
   async function read() {
     if (memory) return structuredClone(current)
     const d = await rpc('ler')
-    if (!d.revision) throw Error('Execute a importação inicial antes de abrir o servidor')
+    if (d.ativa === null && d.iniciativas.length === 0) {
+      if (Object.values(d).some((v) => Array.isArray(v) && v.length)) throw Error('Dados sem iniciativa')
+      return { revision: d.revision, state: emptyState() }
+    }
     return { revision: d.revision, state: schema.parse(stateFrom(d)) }
   }
   if (!memory) await read()

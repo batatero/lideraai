@@ -4,11 +4,10 @@
 
 Abra http://127.0.0.1:3187 com usuário **lider** e a senha APP_PASSWORD do arquivo .env. Para desenvolver, use Node 24, execute `npm ci` na primeira instalação e depois `npm run dev`. Esse comando compila o CSS e reinicia o servidor quando os módulos mudam. Para encerrar use Ctrl+C. Para iniciar sem monitoramento, use `npm run build` e `npm start`. A interface usa o HTML original, Tailwind compilado, Inter e Font Awesome locais.
 
-1. Em Analisar Reunião, carregue o exemplo ou importe TXT com uma fala por linha no formato **Nome completo: fala**. Clique em Analisar reunião.
-2. Consulte os trechos no histórico, aprove Rafael no quadro do time e defina o papel.
+1. Em Analisar Reunião, cole o texto ou importe TXT com uma fala por linha no formato **Nome completo: fala**. Clique em Analisar reunião.
+2. Consulte os trechos no histórico, aprove participantes no quadro do time e defina o papel.
 3. Revise título e prazo nas sugestões, aprove uma tarefa e marque a conclusão. O atraso é marcado manualmente.
 4. Gere um roteiro de feedback, confira os fatos, marque o checklist e salve a sessão.
-5. Para retornar aos exemplos, Restaurar Dados Demo substitui os dados de todos os acessos após confirmação.
 
 ## Produção no Portainer
 
@@ -55,9 +54,9 @@ Teste com “Liste as iniciativas, consulte o painel de vendas e proponha para A
 
 ## Limites da demo
 
-- Um espaço compartilhado, um login Basic e um token com acesso a todas as iniciativas. Use apenas dados fictícios. Sem isolamento por líder, auditoria individual ou expurgo automático. O botão de restauração repõe o conteúdo de exemplo.
+- Um espaço compartilhado, um login Basic e um token com acesso a todas as iniciativas. Use apenas dados fictícios. Sem isolamento por líder, auditoria individual ou expurgo automático.
 - A extração usa padrões de texto, um compromisso por pessoa por importação, resumo por recorte e roteiro por modelo fixo. Não inclui integração direta com Meet nem modelo de IA hospedado. O cliente MCP pode usar seu próprio modelo. A identificação é por nome dentro de cada iniciativa.
 - Backend Node/Express e SDK MCP oficial. A aplicação lê e grava no Postgres do Supabase via funções transacionais com controle de revisão. RLS ativo e privilégios restritos ao servidor. O identificador de pessoa é o nome exato na V1. Homônimos devem usar nomes distintos.
 - O projeto existente já foi migrado. Para outra instalação, aplique a migração SQL em supabase/migrations uma única vez. Antes de iniciar o servidor com banco vazio, execute `node --env-file=.env import-storage.js` para importar o workspace da V1. O script não substitui dados já importados. O Storage antigo não recebe novas gravações.
-- Em projeto vazio sem arquivo legado, inicialize exemplos com `node --env-file=.env --input-type=module -e "import {seed} from './store.js'; import {rpc,rows} from './database.js'; await rpc('salvar',{esperada:0,dados:rows(seed())})"`. Execute só após conferir que o banco é novo e não contém dados.
 - Execute npm test para validar a API, o MCP e a conversão relacional. Para incluir o Chrome instalado, compile o CSS e defina BROWSER_TEST=1 antes do teste.
+- Em um banco vazio, crie a primeira iniciativa no painel. Os exemplos dos testes ficam fora da imagem Docker.

@@ -6,7 +6,6 @@
 !database.js
 !mcp.js
 !check-mcp.js
-!seed.json
 !tailwind.cjs
 !public/
 public/**
