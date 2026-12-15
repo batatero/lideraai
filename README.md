@@ -2,7 +2,7 @@
 
 ## Testar nesta máquina
 
-Abra http://127.0.0.1:3187 com usuário **lider** e a senha APP_PASSWORD do arquivo .env. Para iniciar de novo, use Node 24 atualizado e execute `npm ci`, `npm run build` e `npm start`. A interface usa o HTML original, Tailwind compilado, Inter e Font Awesome locais.
+Abra http://127.0.0.1:3187 com usuário **lider** e a senha APP_PASSWORD do arquivo .env. Para desenvolver, use Node 24, execute `npm ci` na primeira instalação e depois `npm run dev`. Esse comando compila o CSS e reinicia o servidor quando os módulos mudam. Para encerrar use Ctrl+C. Para iniciar sem monitoramento, use `npm run build` e `npm start`. A interface usa o HTML original, Tailwind compilado, Inter e Font Awesome locais.
 
 1. Em Analisar Reunião, carregue o exemplo ou importe TXT com uma fala por linha no formato **Nome completo: fala**. Clique em Analisar reunião.
 2. Consulte os trechos no histórico, aprove Rafael no quadro do time e defina o papel.

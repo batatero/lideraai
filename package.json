@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test test.js",
     "start": "node --env-file-if-exists=.env server.js",
-    "build": "tailwindcss -c tailwind.cjs -o public/style.css --minify"
+    "build": "tailwindcss -c tailwind.cjs -o public/style.css --minify",
+    "dev": "npm run build && node --watch --env-file-if-exists=.env server.js"
   },
   "keywords": [],
   "author": "",
