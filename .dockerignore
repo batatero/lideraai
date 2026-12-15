@@ -3,6 +3,7 @@
 !package-lock.json
 !server.js
 !store.js
+!plans.js
 !database.js
 !mcp.js
 !check-mcp.js

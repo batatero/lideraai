@@ -30,8 +30,13 @@ function getActiveInitiative() {
 }
 
 function switchTab(tabId) {
-  if (tabId === 'mcp' || location.hash === '#mcp') {
-    history.replaceState(null, '', tabId === 'mcp' ? '#mcp' : location.pathname + location.search)
+  if (tabId === 'plans') loadPlans()
+  if (['plans', 'mcp'].includes(tabId) || ['#mcp', '#plans'].includes(location.hash)) {
+    history.replaceState(
+      null,
+      '',
+      ['plans', 'mcp'].includes(tabId) ? '#' + tabId : location.pathname + location.search,
+    )
   }
   currentTab = tabId
   if (tabId === 'tasks') refreshTasks()
@@ -80,7 +85,7 @@ function renderAll() {
   byId('dashboard').classList.toggle('hidden', empty)
   byId('initiativeSwitcher').disabled = empty
   for (const btn of document.querySelectorAll('.nav-btn')) {
-    btn.disabled = empty && !['overview', 'lgpd', 'mcp'].includes(btn.dataset.tab)
+    btn.disabled = empty && !['overview', 'lgpd', 'mcp', 'plans'].includes(btn.dataset.tab)
     btn.classList.toggle('opacity-50', btn.disabled)
   }
   if (empty) {
@@ -910,3 +915,114 @@ byId('checkMcp').onclick = async () => {
 // Inicialização
 document.getElementById('meetingDateInput').value = new Date().toISOString().split('T')[0]
 start()
+function planDetails(item) {
+  if (!item) return ''
+  const labels = {
+    name: 'Nome',
+    type: 'Tipo',
+    period: 'Período',
+    description: 'Descrição',
+    objective: 'Objetivo',
+    label: 'Indicador',
+    target: 'Meta',
+    pct: 'Percentual',
+    role: 'Papel',
+    responsibilities: 'Responsabilidades',
+    status: 'Status',
+    title: 'Título',
+    date: 'Data',
+    transcript: 'Transcrição',
+    owner: 'Responsável',
+    due: 'Prazo',
+    report: 'Roteiro',
+    memberId: 'Integrante',
+    meetingId: 'Reunião',
+    origin: 'Origem',
+    participants: 'Participantes',
+    kpis: 'Indicadores',
+  }
+  return Object.entries(item)
+    .filter(([k, v]) => labels[k] && v !== '' && (!Array.isArray(v) || v.length))
+    .map(([k, v]) => {
+      const value =
+        k === 'memberId'
+          ? state.members.find((m) => m.id === v)?.name || v
+          : Array.isArray(v)
+            ? v.map((x) => x.name || x.label).join(', ')
+            : v
+      return `<div class="text-sm whitespace-pre-wrap break-words"><b>${labels[k]}</b> · ${escapeText(value)}</div>`
+    })
+    .join('')
+}
+async function loadPlans() {
+  const list = byId('planList')
+  try {
+    const r = await fetch('/api/plans')
+    if (!r.ok) throw Error()
+    const { plans, logins } = await r.json()
+    byId('planCount').textContent = plans.length || ''
+    byId('guestList').textContent = 'Logins de consulta ativos · ' + (logins.join(', ') || 'nenhum')
+    list.innerHTML =
+      plans
+        .map((p) => {
+          const details = p.access
+            ? `<p>Acesso de consulta · ${escapeText(p.access.acao)} · <b>${escapeText(p.access.login)}</b></p>`
+            : p.changes
+                .map(
+                  (c, i) => `
+      <div class="border-t pt-3 space-y-2">
+        <p class="font-semibold text-sm">${i + 1}. ${escapeText(c.acao)} · ${escapeText(c.entidade)} · ${escapeText(c.iniciativa || '')}</p>
+        ${c.antes ? '<div class="bg-rose-50 rounded-xl p-3">Anterior' + planDetails(c.antes) + '</div>' : ''}
+        ${c.depois ? '<div class="bg-emerald-50 rounded-xl p-3">Proposto' + planDetails(c.depois) + '</div>' : ''}
+        ${c.tarefasReatribuidas?.length ? 'Tarefas que mudam de nome de responsável · ' + escapeText(c.tarefasReatribuidas.join(', ')) : ''}
+      </div>`,
+                )
+                .join('')
+          return `<article class="bg-white rounded-2xl border p-5 space-y-4 break-words">
+        <h3 class="font-bold text-lg">${escapeText(p.titulo)}</h3>
+        <p class="text-xs text-slate-500">Expira às ${new Date(p.until).toLocaleTimeString('pt-BR')} · ${p.id}</p>
+        ${details}
+        <button data-plan="${p.id}" data-approve="true" class="px-4 py-2 text-sm rounded-xl bg-indigo-600 text-white">Aprovar e executar</button>
+        <button data-plan="${p.id}" data-approve="false" class="px-4 py-2 text-sm rounded-xl text-rose-700 bg-rose-50">Recusar</button>
+      </article>`
+        })
+        .join('') ||
+      '<p class="bg-white border rounded-xl p-5">Nenhum plano pendente. Peça à IA para usar a ferramenta propor_plano e clique em Atualizar.</p>'
+  } catch {
+    list.textContent = 'Não foi possível consultar as propostas. Tente atualizar.'
+  }
+}
+byId('planList').onclick = async (e) => {
+  const b = e.target.closest('[data-plan]')
+  if (!b) return
+  const approve = b.dataset.approve === 'true'
+  if (approve && !confirm('Conferiu os dados e autoriza todas as operações deste plano?')) return
+  b.disabled = true
+  try {
+    const r = await fetch('/api/plans/' + b.dataset.plan, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ approve }),
+    })
+    if (!r.ok)
+      throw Error(
+        r.status === 409
+          ? 'Plano vencido ou incompatível com os dados atuais. Recuse e peça uma nova proposta.'
+          : 'Não foi possível concluir. Confira o estado antes de repetir.',
+      )
+    const result = await r.json()
+    if (result.password)
+      prompt(
+        'Senha temporária de consulta. Copie agora e entregue diretamente ao convidado.',
+        result.password,
+      )
+    if (approve) {
+      location.reload()
+      return
+    }
+    await loadPlans()
+  } catch (error) {
+    alert(error.message)
+    b.disabled = false
+  }
+}

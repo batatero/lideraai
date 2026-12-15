@@ -16,6 +16,36 @@ async function start() {
     if (!r.ok) throw Error()
     const payload = await r.json()
     ;({ state, revision } = payload)
+    if (payload.guest) {
+      document.querySelector('[data-tab="plans"]').remove()
+      document.querySelector('[data-tab="mcp"]').remove()
+      byId('sync').parentElement.prepend('Acesso somente para consulta')
+      document.addEventListener(
+        'submit',
+        (event) => {
+          event.preventDefault()
+          event.stopPropagation()
+        },
+        true,
+      )
+      document.addEventListener(
+        'click',
+        (event) => {
+          const control = event.target.closest('button,input[type=range],input[type=checkbox]')
+          if (
+            control &&
+            !control.matches(
+              '.nav-btn,.filter-chip,#mobileMenuBtn,#closeSidebarBtn,#generateFeedbackBtn,[onclick^="reviewMeeting"],[onclick^="goToFeedback"],[onclick^="switchTab"]',
+            )
+          ) {
+            event.preventDefault()
+            event.stopPropagation()
+            showToast('Perfil de consulta', 'info')
+          }
+        },
+        true,
+      )
+    } else loadPlans()
     if (payload.publicMcp) {
       byId('publicGuide').hidden = false
       byId('privateGuide').hidden = true
@@ -23,7 +53,9 @@ async function start() {
         byId('mcpNetwork').textContent =
           'O cliente precisa alcançar este domínio pela internet. Confira se a lista de IPs do Traefik permite a conexão.'
     }
-    switchTab(location.hash === '#mcp' ? 'mcp' : 'overview')
+    switchTab(
+      !payload.guest && ['#mcp', '#plans'].includes(location.hash) ? location.hash.slice(1) : 'overview',
+    )
     byId('loading').hidden = true
     document.body.inert = false
     byId('sync').textContent = 'Sincronizado com o Supabase'

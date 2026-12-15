@@ -29,7 +29,7 @@ curl -fsS http://127.0.0.1:3187/healthz
 docker compose exec -T lideria node check-mcp.js
 ```
 
-O teste exige 401 sem token, inicia o protocolo com token, lista as quatro ferramentas e consulta as iniciativas. O healthcheck indica que o processo responde. Em caso de falha consulte `docker compose logs --tail 80 lideria`. Para parar use `docker compose down`.
+O teste exige 401 sem token, inicia o protocolo com token, lista as oito ferramentas e consulta as iniciativas. O healthcheck indica que o processo responde. Em caso de falha consulte `docker compose logs --tail 80 lideria`. Para parar use `docker compose down`.
 
 3. Configure DNS privado apontando o nome do serviço para o IP da VPN. Em Caddyfile.example substitua o domínio e o IP e incorpore esse bloco ao Caddy do host. Com tls internal, instale a **raiz pública** da CA do Caddy nos clientes autorizados ou use certificado confiável do seu domínio. Restrinja 443 aos clientes autorizados da VPN. Não abra 3187 na Internet. Se o proxy roda em outro contêiner, conecte ambos à mesma rede Docker e use o upstream lideria:3187. Preserve Authorization, POST e SSE sem buffering e mantenha a rota /mcp sem redirecionamento ou login HTML.
 4. Acesse https://SEU-DNS-PRIVADO/ de um dispositivo na VPN. Para verificar o percurso completo, nesse dispositivo com Node 24 e dependências instaladas execute o comando abaixo com apenas MCP_TOKEN no ambiente. Para CA privada, configure NODE_EXTRA_CA_CERTS com o caminho do certificado raiz público antes de iniciar o Node.
@@ -62,3 +62,15 @@ Teste com “Liste as iniciativas, consulte o painel de vendas e proponha para A
 - O projeto existente já foi migrado. Para outra instalação, aplique a migração SQL em supabase/migrations uma única vez. Antes de iniciar o servidor com banco vazio, execute `node --env-file=.env import-storage.js` para importar o workspace da V1. O script não substitui dados já importados. O Storage antigo não recebe novas gravações.
 - Execute npm test para validar a API, o MCP e a conversão relacional. Para incluir o Chrome instalado, compile o CSS e defina BROWSER_TEST=1 antes do teste.
 - Em um banco vazio, crie a primeira iniciativa no painel. Os exemplos dos testes ficam fora da imagem Docker.
+
+## Demonstração de autonomia supervisionada
+
+Peça ao assistente conectado ao MCP a seguinte operação.
+
+> Use propor_plano em uma única chamada. Crie a iniciativa Expansão, com período de janeiro e objetivo de fechar contratos. Cadastre a meta de R$ 500 mil, cinco vendedores fictícios e uma tarefa para cada um. Mostre o ID da proposta e aguarde minha aprovação.
+
+No painel do líder, abra **Aprovações IA** e clique em Atualizar. Confira todas as operações antes de aceitar. O plano pode criar, editar ou excluir iniciativas, indicadores, vínculos de pessoas, reuniões, tarefas e feedbacks. Use nomes exatos e inclua os participantes antes de importar a reunião. Preserve ao menos uma iniciativa. Remova dependências antes de excluir uma iniciativa. O plano inteiro depende da versão do banco lida na proposta. Se ela mudar, recuse a proposta antiga e gere uma nova.
+
+O assistente consulta o resultado com consultar_plano e acessa falas e feedbacks com consultar_historico. A ferramenta anterior sugerir_tarefa continua enviando sugestões diretamente para a fila de Tarefas, sem torná-las oficiais. A aprovação nunca é feita pelo MCP.
+
+propor_acesso solicita criação, renovação ou revogação de um login de consulta. O líder recebe uma senha aleatória uma única vez após aprovar. As propostas e resultados duram uma hora e os acessos temporários duas horas. Estes itens ficam em memória em uma única réplica e expiram também ao reiniciar. Os registros de negócio aprovados persistem no Postgres. No modo público, qualquer visitante pode ler dados inclusive falas e feedbacks e propor alterações. Não use dados pessoais reais. Remover a stack não apaga o Supabase externo.

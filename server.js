@@ -1,3 +1,4 @@
+import { supervision } from './plans.js'
 import express from 'express'
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { openStore } from './store.js'
@@ -9,6 +10,7 @@ export function createApp(store, password, token, demo = process.env.MCP_PUBLIC_
   if (!(password?.length >= 16 && token?.length >= 32) || token === password)
     throw Error('Configure APP_PASSWORD e MCP_TOKEN distintos')
   const app = express()
+  const review = supervision(store)
   app.disable('x-powered-by')
   app.use((req, res, next) => {
     res.set({
@@ -31,9 +33,15 @@ export function createApp(store, password, token, demo = process.env.MCP_PUBLIC_
       next()
     },
     express.json({ limit: '128kb' }),
-    (req, res) => serveMcp(req, res, store),
+    (req, res) => serveMcp(req, res, store, review),
   )
   app.use((req, res, next) => {
+    if (review.guest(req.headers.authorization)) {
+      if (req.method !== 'GET' || (req.path.toLowerCase().startsWith('/api/') && req.path !== '/api/state'))
+        return res.sendStatus(403)
+      req.guest = true
+      return next()
+    }
     if (
       !timingSafeEqual(
         hash(req.headers.authorization || ''),
@@ -43,7 +51,14 @@ export function createApp(store, password, token, demo = process.env.MCP_PUBLIC_
       return res.set('WWW-Authenticate', 'Basic realm="LiderIA"').sendStatus(401)
     next()
   })
-  app.get('/api/state', async (_, res) => res.json({ ...(await store.read()), publicMcp: demo }))
+  app.get('/api/state', async (req, res) =>
+    res.json({ ...(await store.read()), publicMcp: demo, guest: !!req.guest }),
+  )
+  app.get('/api/plans', (_, res) => res.json(review.list()))
+  app.post('/api/plans/:id', express.json({ limit: '1kb' }), async (req, res) => {
+    if (!req.is('application/json') || typeof req.body?.approve !== 'boolean') return res.sendStatus(400)
+    res.json(await review.decide(req.params.id, req.body.approve))
+  })
   app.post('/api/mcp/check', async (req, res) => {
     if (!req.is('application/json')) return res.sendStatus(400)
     // O destino do token é sempre este processo, independente do Host ou do corpo.

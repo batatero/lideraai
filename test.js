@@ -30,7 +30,16 @@ test('API, MCP e revisão humana', async (t) => {
   })
   assert.equal(check.status, 200)
   assert.deepEqual(await check.json(), {
-    tools: ['listar_iniciativas', 'painel', 'reunioes', 'sugerir_tarefa'],
+    tools: [
+      'listar_iniciativas',
+      'painel',
+      'reunioes',
+      'sugerir_tarefa',
+      'propor_plano',
+      'consultar_plano',
+      'consultar_historico',
+      'propor_acesso',
+    ],
     count: 2,
   })
   assert.equal((await store.read()).revision, 1)
@@ -43,7 +52,7 @@ test('API, MCP e revisão humana', async (t) => {
   const client = new Client({ name: 'teste', version: '1' })
   await client.connect(new StreamableHTTPClientTransport(new URL(url + '/mcp'), { requestInit: { headers } }))
   t.after(() => client.close())
-  assert.equal((await client.listTools()).tools.length, 4)
+  assert.equal((await client.listTools()).tools.length, 8)
   const call = (name, args) => client.callTool({ name, arguments: args })
   const initiativeId = 'init-1'
   for (const name of ['listar_iniciativas', 'painel', 'reunioes']) {
@@ -168,7 +177,7 @@ test('MCP público opcional mantém painel e API protegidos', async (t) => {
   const client = new Client({ name: 'public-test', version: '1' })
   await client.connect(new StreamableHTTPClientTransport(new URL(url + '/mcp')))
   t.after(() => client.close())
-  assert.equal((await client.listTools()).tools.length, 4)
+  assert.equal((await client.listTools()).tools.length, 8)
   await client.callTool({
     name: 'sugerir_tarefa',
     arguments: { initiativeId: 'init-1', owner: 'Ana Silva', title: 'Sugestão pública' },
@@ -186,4 +195,81 @@ test('MCP público opcional mantém painel e API protegidos', async (t) => {
     await p.click('#checkMcp')
     await p.getByText(/Servidor sem autenticação.*Iniciativas: 2/).waitFor({ timeout: 5000 })
   }
+})
+test('Plano integrado, aprovação exclusiva, conflito e acesso temporário', async (t) => {
+  const password = crypto.randomUUID()
+  const store = await openStore(true)
+  const server = createApp(store, password, crypto.randomUUID(), true).listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => server.close())
+  const url = 'http://127.0.0.1:' + server.address().port
+  const client = new Client({ name: 'teste', version: '1' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(url + '/mcp')))
+  t.after(() => client.close())
+  const call = async (name, args) => {
+    const res = await client.callTool({ name, arguments: args })
+    assert.ok(!res.isError, res.content[0].text)
+    return JSON.parse(res.content[0].text)
+  }
+  const headers = {
+    authorization: 'Basic ' + Buffer.from('lider:' + password).toString('base64'),
+    'content-type': 'application/json',
+  }
+  const decide = (p, approve = true, h = headers) =>
+    fetch(url + '/api/plans/' + p.id, { method: 'POST', headers: h, body: JSON.stringify({ approve }) })
+  const iniciativa = 'Expansão',
+    pessoa = 'Lia',
+    data = '2026-12-15'
+  const args = {
+    titulo: 'Plano <script>teste</script>',
+    acoes: [
+      { entidade: 'iniciativa', nome: iniciativa, objetivo: 'Vender', periodo: 'Dezembro' },
+      { entidade: 'indicador', iniciativa, nome: 'Vendas', meta: '100' },
+      { entidade: 'membro', iniciativa, nome: pessoa, papel: 'SDR' },
+      { entidade: 'reuniao', iniciativa, nome: 'Daily', data, transcricao: 'Lia: Vou enviar uma proposta' },
+      { entidade: 'tarefa', iniciativa, nome: 'Enviar proposta', pessoa },
+      { entidade: 'feedback', iniciativa, pessoa, data, roteiro: 'Revisar proposta' },
+    ].map((x) => ({ ...x, acao: 'criar' })),
+  }
+  const plan = await call('propor_plano', args)
+  assert.equal((await store.read()).state.initiatives.length, 0)
+  assert.equal((await decide(plan, true, {})).status, 401)
+  const other = await call('propor_plano', args)
+  if (process.env.BROWSER_TEST) {
+    const browser = await chromium.launch({ channel: 'chrome' })
+    t.after(() => browser.close())
+    const p = await browser.newPage({ httpCredentials: { username: 'lider', password } })
+    p.setDefaultTimeout(6000)
+    await p.goto(url + '/#plans')
+    await p.waitForSelector('[data-plan]')
+    assert.ok((await p.innerText('#planList')).includes('<script>teste</script>'))
+    p.on('dialog', (d) => d.accept())
+    await p.click('[data-plan="' + plan.id + '"][data-approve=true]')
+    await p.waitForSelector('[data-plan="' + plan.id + '"]', { state: 'detached' })
+  } else assert.equal((await decide(plan)).status, 200)
+  assert.equal((await decide(other)).status, 409)
+  assert.equal((await decide(other, false)).status, 200)
+  assert.equal((await call('consultar_plano', { id: plan.id })).status, 'Aprovado e executado')
+  const s = (await store.read()).state
+  assert.deepEqual(stateFrom(JSON.parse(JSON.stringify(rows(s)))), s)
+  const initiativeId = s.initiatives[0].id
+  const history = await call('consultar_historico', { initiativeId })
+  assert.equal(history.feedbacks.length, 1)
+  const update = await call('propor_plano', {
+    titulo: 'Atualização',
+    acoes: [
+      { entidade: 'tarefa', acao: 'editar', iniciativa, id: s.tasks[0].id, status: 'Concluída' },
+      { entidade: 'feedback', acao: 'excluir', iniciativa, id: history.feedbacks[0].id },
+    ],
+  })
+  assert.equal((await decide(update)).status, 200)
+  assert.equal((await store.read()).state.tasks[0].status, 'Concluída')
+  assert.equal((await store.read()).state.feedback.length, 0)
+  const access = await call('propor_acesso', { login: 'leitor', acao: 'criar' })
+  const guest = (await (await decide(access)).json()).password
+  const h = { authorization: 'Basic ' + Buffer.from('leitor:' + guest).toString('base64') }
+  assert.equal((await fetch(url + '/api/state', { headers: h })).status, 200)
+  assert.equal((await decide(plan, true, h)).status, 403)
+  assert.equal((await decide(await call('propor_acesso', { login: 'leitor', acao: 'revogar' }))).status, 200)
+  assert.equal((await fetch(url + '/api/state', { headers: h })).status, 401)
 })

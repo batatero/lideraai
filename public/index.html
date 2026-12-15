@@ -101,6 +101,9 @@
             <span>Feedback & PDI</span>
           </button>
           <div class="pt-3 mt-3 border-t border-slate-800">
+            <button data-tab="plans" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium">
+              <i class="fa-solid fa-clipboard-check w-5 text-center"></i> Aprovações IA <span id="planCount" class="text-xs"></span>
+            </button>
             <button data-tab="mcp" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors">
               <i class="fa-solid fa-plug w-5 text-center"></i>
               <span>Conectar MCP</span>
@@ -514,6 +517,15 @@
         </div>
       </section>
 
+      <section id="tab-plans" class="tab-content hidden fade-in space-y-5">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-2xl font-bold">Aprovações IA</h2>
+          <button onclick="loadPlans()" class="bg-indigo-600 text-white text-sm py-2 px-4 rounded-xl">Atualizar</button>
+        </div>
+        <p class="text-sm text-slate-600">Revise cada operação antes de aprovar o plano inteiro. Propostas podem vir de visitantes anônimos. Elas expiram em uma hora ou ao reiniciar o servidor.</p>
+        <div id="guestList" class="text-sm text-slate-600"></div>
+        <div id="planList" class="space-y-4" aria-live="polite"></div>
+      </section>
       <section id="tab-mcp" class="tab-content hidden fade-in space-y-6">
         <div>
           <h2 class="text-2xl font-bold tracking-tight text-slate-900">Conectar MCP</h2>
@@ -535,7 +547,7 @@
             <div class="bg-white rounded-2xl border shadow-sm p-5 sm:p-6 space-y-4">
               <h3 class="font-bold">2. Configure o cliente de IA</h3>
               <div id="publicGuide" hidden class="space-y-3 text-sm leading-relaxed">
-                <p class="bg-amber-50 rounded-xl p-3 text-amber-900">Modo de teste sem autenticação. Quem alcançar o endereço pode consultar dados e sugerir tarefas. Use somente dados fictícios.</p>
+                <p class="bg-amber-50 rounded-xl p-3 text-amber-900">Modo de teste sem autenticação. Quem alcançar o endereço pode ler inclusive transcrições e feedbacks, sugerir tarefas e enviar planos. Use somente dados fictícios.</p>
                 <p>No ChatGPT, abra Plugins → + → Adicionar servidor MCP personalizado. Informe o nome LíderIA, cole a URL acima e escolha <b>Sem autenticação</b>. Revise o aviso e clique em Criar como plugin.</p>
               </div>
               <div id="privateGuide" class="space-y-4">
@@ -577,6 +589,10 @@
               <p><code class="block text-indigo-700 font-semibold">listar_iniciativas</code>Objetivos e indicadores</p>
               <p><code class="block text-indigo-700 font-semibold">painel</code>Equipe e tarefas da iniciativa</p>
               <p><code class="block text-indigo-700 font-semibold">reunioes</code>Resumos e sinais registrados</p>
+              <p><code class="block text-indigo-700 font-semibold">propor_plano</code>Cria, edita e exclui registros após aprovação em Aprovações IA.</p>
+              <p><code class="block text-indigo-700 font-semibold">consultar_plano</code>Consulta o resultado pelo ID da proposta.</p>
+              <p><code class="block text-indigo-700 font-semibold">consultar_historico</code>Falas, transcrições e feedbacks.</p>
+              <p><code class="block text-indigo-700 font-semibold">propor_acesso</code>Propõe login de consulta por duas horas ou sua revogação.</p>
               <p><code class="block text-indigo-700 font-semibold">sugerir_tarefa</code>Cria uma sugestão para o líder revisar em Tarefas &amp; Ações.</p>
             </div>
             <details class="text-sm rounded-2xl bg-white border p-5 text-slate-600">

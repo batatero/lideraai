@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { z } from 'zod'
 
-export async function serveMcp(req, res, store) {
+export async function serveMcp(req, res, store, review) {
   const server = new McpServer({ name: 'lideria', version: '1.0.0' })
   function tool(name, description, inputSchema, fn, readOnlyHint = true) {
     server.registerTool(
@@ -71,6 +71,7 @@ export async function serveMcp(req, res, store) {
     },
     false,
   )
+  review.register(tool)
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
   res.on('close', () => server.close().catch(() => {}))
   await server.connect(transport)

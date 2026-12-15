@@ -41,7 +41,7 @@ curl -i -X POST https://lideria.clickclose.com.br/mcp
 
 Espere 200 com {"ok":true}, 401 sem login e 401 sem Bearer dentro da lista permitida. Fora da VPN espere 403 em /mcp. Entre no site com usuário lider e a senha configurada, confira o painel e salve uma alteração de teste. O healthcheck verifica o processo após a leitura inicial do Postgres, não a disponibilidade contínua do Supabase.
 
-Para validar MCP com Node 24 e npm ci em uma máquina autorizada, disponibilize apenas MCP_TOKEN no ambiente local e execute `node check-mcp.js https://lideria.clickclose.com.br/mcp`. O teste lista quatro ferramentas e consulta iniciativas sem escrever. O cliente deve suportar Streamable HTTP e Bearer. GET autenticado isolado responde 405. Um cliente na nuvem precisa de conectividade compatível com a lista permitida.
+Para validar MCP com Node 24 e npm ci em uma máquina autorizada, disponibilize apenas MCP_TOKEN no ambiente local e execute `node check-mcp.js https://lideria.clickclose.com.br/mcp`. O teste lista oito ferramentas e consulta iniciativas sem escrever. O cliente deve suportar Streamable HTTP e Bearer. GET autenticado isolado responde 405. Um cliente na nuvem precisa de conectividade compatível com a lista permitida.
 
 ## Atualizar e reverter
 
@@ -52,4 +52,4 @@ Para validar MCP com Node 24 e npm ci em uma máquina autorizada, disponibilize 
 
 ## Exceção para demonstração descartável
 
-MCP_PUBLIC_DEMO=true dispensa o Bearer somente na rota /mcp. O padrão é false. Mantenha MCP_TOKEN configurado para poder voltar ao modo protegido. Com MCP_ALLOWED_CIDRS=0.0.0.0/0,::/0 qualquer pessoa na internet poderá consultar todas as iniciativas, equipe, tarefas e resumos de reuniões e criar sugestões. Use exclusivamente dados fictícios. A aprovação e o painel continuam exigindo o login do líder. Para encerrar a demonstração, restaure MCP_PUBLIC_DEMO=false e MCP_ALLOWED_CIDRS=127.0.0.1/32 e atualize a stack.
+MCP_PUBLIC_DEMO=true dispensa o Bearer somente na rota /mcp. O padrão é false. Mantenha MCP_TOKEN configurado para poder voltar ao modo protegido. Com MCP_ALLOWED_CIDRS=0.0.0.0/0,::/0 qualquer pessoa na internet poderá consultar iniciativas, equipe, tarefas, transcrições e feedbacks, criar sugestões e enviar propostas. Use exclusivamente dados fictícios. A aprovação e o painel continuam exigindo o login do líder. Para encerrar a demonstração, restaure MCP_PUBLIC_DEMO=false e MCP_ALLOWED_CIDRS=127.0.0.1/32 e atualize a stack.
